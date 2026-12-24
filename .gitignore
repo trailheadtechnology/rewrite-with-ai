@@ -1,0 +1,28 @@
+# Office
+*.pptx
+~$*
+
+# Local notes and settings
+*.local.md
+*.local.json
+*.local.config
+
+# Build output
+bin/
+obj/
+packages/
+*.user
+*.suo
+
+# Visual Studio
+.vs/
+
+# Database files
+*.mdf
+*.ldf
+*.ndf
+*.bak
+
+# OS
+.DS_Store
+Thumbs.db
