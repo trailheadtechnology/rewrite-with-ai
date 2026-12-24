@@ -42,8 +42,8 @@ Public Class DamageCharge
         If IsNumeric(txtCost.Text) Then
             lblCharge.Text = "Customer charge " & FmtMoney(CDec(txtCost.Text) * 1.15D)
         End If
+        If Not IsNumeric(txtCost.Text) Then lblErr.Text = "Enter the repair cost."
     End Sub
-
     Protected Sub btnAdd_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnAdd.Click
         If Not IsNumeric(txtCost.Text) OrElse CDec(txtCost.Text) <= 0 Then
             lblErr.Text = "Enter the repair cost."

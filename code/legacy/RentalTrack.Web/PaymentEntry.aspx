@@ -23,7 +23,7 @@
     <asp:GridView ID="gvRecent" runat="server" CssClass="grid" AutoGenerateColumns="false" EmptyDataText="None.">
         <Columns>
             <asp:BoundField HeaderText="Date" DataField="PayDate" DataFormatString="{0:MM/dd/yyyy}" />
-            <asp:BoundField HeaderText="Invoice" DataField="InvoiceNo" />
+            <asp:HyperLinkField HeaderText="Invoice" DataTextField="InvoiceNo" DataNavigateUrlFields="InvoiceID" DataNavigateUrlFormatString="InvoiceView.aspx?id={0}" />
             <asp:BoundField HeaderText="Amount" DataField="Amt" DataFormatString="{0:c}" />
             <asp:BoundField HeaderText="Method" DataField="PayMethod" />
             <asp:BoundField HeaderText="Ref" DataField="RefNo" />

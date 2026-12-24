@@ -6,6 +6,7 @@ Public Class Site
             Dim u As UserInfo = CType(Session("CurrentUser"), UserInfo)
             lblUser.Text = Server.HtmlEncode(u.FullName & " (" & u.BranchName & ")")
             phAdmin.Visible = (u.RoleCd = "A")
+            phMgr.Visible = u.IsManager
         End If
         lblBizDate.Text = "Business date " & BizDate().ToString("MM/dd/yyyy")
     End Sub

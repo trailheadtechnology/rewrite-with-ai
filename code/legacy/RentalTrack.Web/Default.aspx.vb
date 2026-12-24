@@ -13,13 +13,13 @@ Public Class _Default
         Dim br As Integer = CInt(ddlBranch.SelectedValue)
         Dim r As DataRow = DB.GetTable("usp_Dash_Counts", "@BranchID", br).Rows(0)
         Dim s As String = ""
-        s &= "<div class='box'>Open rentals<b>" & r("OpenRentals") & "</b></div>"
-        s &= "<div class='box'" & IIf(r("Overdue") > 0, " style='background:#ffe9e9'", "") & ">Overdue<b>" & r("Overdue") & "</b></div>"
-        s &= "<div class='box'>To invoice<b>" & r("ToInvoice") & "</b></div>"
+        s &= "<a class='box' href='rptRentalsOut.aspx?br=" & br & "'>Open rentals<b>" & r("OpenRentals") & "</b></a>"
+        s &= "<a class='box' href='rptOverdue.aspx?br=" & br & "'" & IIf(r("Overdue") > 0, " style='background:#ffe9e9'", "") & ">Overdue<b>" & r("Overdue") & "</b></a>"
+        s &= "<a class='box' href='InvoiceCreate.aspx'>To invoice<b>" & r("ToInvoice") & "</b></a>"
         If CurUser().IsManager Then
-            s &= "<div class='box'>Open A/R<b>" & FmtMoney(r("OpenAR")) & "</b></div>"
+            s &= "<a class='box' href='rptAging.aspx'>Open A/R<b>" & FmtMoney(r("OpenAR")) & "</b></a>"
         End If
-        s &= "<div class='box'>In shop<b>" & r("InShop") & "</b></div>"
+        s &= "<a class='box' href='Maintenance.aspx'>In shop<b>" & r("InShop") & "</b></a>"
         litBoxes.Text = s
         gvDue.DataSource = DB.GetTable("usp_Rental_DueToday", "@BranchID", br)
         gvDue.DataBind()

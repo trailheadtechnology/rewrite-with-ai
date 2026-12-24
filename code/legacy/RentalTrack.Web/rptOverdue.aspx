@@ -5,7 +5,7 @@
     <br /><br />
     <asp:GridView ID="gvRpt" runat="server" CssClass="grid" AutoGenerateColumns="false" ShowFooter="true" EmptyDataText="Nothing overdue.">
         <Columns>
-            <asp:BoundField HeaderText="Rental" DataField="RentalNo" />
+            <asp:HyperLinkField HeaderText="Rental" DataTextField="RentalNo" DataNavigateUrlFields="RentalID" DataNavigateUrlFormatString="RentalView.aspx?id={0}" />
             <asp:BoundField HeaderText="Customer" DataField="CustName" />
             <asp:BoundField HeaderText="Phone" DataField="Phone" />
             <asp:BoundField HeaderText="Equipment" DataField="Descr" />

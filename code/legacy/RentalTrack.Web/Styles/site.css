@@ -25,3 +25,5 @@ table.frm td { padding: 3px 6px; vertical-align: top; }
 .box b { display: block; font-size: 18px; color: #234a75; }
 .totals td { padding: 2px 8px; }
 @media print { .noprint { display: none; } }
+a.box { color: #222; text-decoration: none; }
+a.box:hover { border-color: #3a6ea5; }

@@ -6,9 +6,9 @@
     <asp:TextBox ID="txtFind" runat="server" />
     <asp:CheckBox ID="chkInactive" runat="server" Text="Show inactive" />
     <asp:Button ID="btnFind" runat="server" Text="Search" />
-    &nbsp; <a href="EquipmentEdit.aspx?id=0">Add equipment</a> | <a href="Categories.aspx">Categories and rates</a> | <a href="InventoryAdjust.aspx">Adjust inventory</a>
+    &nbsp; <asp:PlaceHolder ID="phMgr" runat="server"><a href="EquipmentEdit.aspx?id=0">Add equipment</a> | <a href="Categories.aspx">Categories and rates</a> | <a href="InventoryAdjust.aspx">Adjust inventory</a></asp:PlaceHolder>
     <br /><br />
-    <asp:GridView ID="gvEquip" runat="server" CssClass="grid" AutoGenerateColumns="false" DataKeyNames="EquipmentID">
+    <asp:GridView ID="gvEquip" runat="server" CssClass="grid" AutoGenerateColumns="false" DataKeyNames="EquipmentID" EmptyDataText="No equipment found.">
         <Columns>
             <asp:HyperLinkField HeaderText="Code" DataTextField="EquipCode" DataNavigateUrlFields="EquipmentID" DataNavigateUrlFormatString="EquipmentEdit.aspx?id={0}" />
             <asp:BoundField HeaderText="Description" DataField="Descr" />

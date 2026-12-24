@@ -42,4 +42,9 @@ Partial Public Class Site
     '''form1 control.
     '''</summary>
     Protected WithEvents form1 As Global.System.Web.UI.HtmlControls.HtmlForm
+
+    '''<summary>
+    '''phMgr control.
+    '''</summary>
+    Protected WithEvents phMgr As Global.System.Web.UI.WebControls.PlaceHolder
 End Class

@@ -42,4 +42,9 @@ Partial Public Class EquipmentList
     '''gvEquip control.
     '''</summary>
     Protected WithEvents gvEquip As Global.System.Web.UI.WebControls.GridView
+
+    '''<summary>
+    '''phMgr control.
+    '''</summary>
+    Protected WithEvents phMgr As Global.System.Web.UI.WebControls.PlaceHolder
 End Class

@@ -27,13 +27,13 @@
                 <asp:CommandField ShowDeleteButton="true" />
             </Columns>
         </asp:GridView>
-        Name <asp:TextBox ID="txtCName" runat="server" MaxLength="80" /> Phone <asp:TextBox ID="txtCPhone" runat="server" MaxLength="20" /> Email <asp:TextBox ID="txtCEmail" runat="server" MaxLength="100" />
-        <asp:CheckBox ID="chkCPrimary" runat="server" Text="Primary" /> <asp:Button ID="btnAddContact" runat="server" Text="Add Contact" />
+        <asp:Panel runat="server" DefaultButton="btnAddContact">Name <asp:TextBox ID="txtCName" runat="server" MaxLength="80" /> Phone <asp:TextBox ID="txtCPhone" runat="server" MaxLength="20" /> Email <asp:TextBox ID="txtCEmail" runat="server" MaxLength="100" />
+        <asp:CheckBox ID="chkCPrimary" runat="server" Text="Primary" /> <asp:Button ID="btnAddContact" runat="server" Text="Add Contact" /></asp:Panel>
         <h2>Notes</h2>
         <asp:Repeater ID="rptNotes" runat="server">
             <ItemTemplate><div><%# FmtDate(Eval("EnteredDate")) %> <%# Eval("EmpCode") %>: <%# Server.HtmlEncode(Eval("NoteText")) %></div></ItemTemplate>
         </asp:Repeater>
-        <asp:TextBox ID="txtNote" runat="server" Width="400" MaxLength="1000" /> <asp:Button ID="btnAddNote" runat="server" Text="Add Note" />
+        <asp:Panel runat="server" DefaultButton="btnAddNote"><asp:TextBox ID="txtNote" runat="server" Width="400" MaxLength="1000" /> <asp:Button ID="btnAddNote" runat="server" Text="Add Note" /></asp:Panel>
         <h2>Recent rentals</h2>
         <asp:GridView ID="gvHist" runat="server" CssClass="grid" AutoGenerateColumns="false" EmptyDataText="None.">
             <Columns>

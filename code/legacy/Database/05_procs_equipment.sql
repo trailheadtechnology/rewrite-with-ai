@@ -181,3 +181,8 @@ CREATE PROCEDURE usp_Maint_HistoryByEquip
 AS
 SELECT MaintID, OpenDate, CloseDate, Descr, Cost, StatusCd FROM MaintenanceOrders WHERE EquipmentID = @EquipmentID ORDER BY MaintID DESC
 GO
+CREATE PROCEDURE usp_Equip_Reactivate
+    @EquipmentID int
+AS
+UPDATE Equipment SET IsActive = 1 WHERE EquipmentID = @EquipmentID
+GO

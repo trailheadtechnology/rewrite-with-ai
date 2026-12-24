@@ -26,9 +26,9 @@
             <a href="Maintenance.aspx">Shop</a>
             <a href="rptRentalsOut.aspx">Rentals Out</a>
             <a href="rptOverdue.aspx">Overdue</a>
-            <a href="rptRevenue.aspx">Revenue</a>
             <a href="rptUtilization.aspx">Utilization</a>
-            <a href="rptAging.aspx">Aging</a>
+            <asp:PlaceHolder ID="phMgr" runat="server" Visible="false"><a href="rptRevenue.aspx">Revenue</a>
+            <a href="rptAging.aspx">Aging</a></asp:PlaceHolder>
             <asp:PlaceHolder ID="phAdmin" runat="server" Visible="false">
                 <a href="Settings.aspx">Settings</a>
                 <a href="Employees.aspx">Employees</a>

@@ -6,7 +6,7 @@ Public Class rptOverdue
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As EventArgs) Handles Me.Load
         If Not IsPostBack Then
             FillBranches(ddlBranch, True)
-            ddlBranch.SelectedValue = ReportFilter.Current().BranchID
+            ddlBranch.SelectedValue = IIf(Request.QueryString("br") <> "", Request.QueryString("br"), ReportFilter.Current().BranchID)
             RunReport()
         End If
     End Sub

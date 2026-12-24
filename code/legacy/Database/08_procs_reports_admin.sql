@@ -56,7 +56,7 @@ GO
 CREATE PROCEDURE rpt_AgingDetail
     @CustomerID int, @AsOf datetime
 AS
-SELECT InvoiceNo, InvoiceDate, DueDate, DATEDIFF(day, DueDate, @AsOf) AS DaysPast, TotalAmt - AmtPaid AS Balance
+SELECT InvoiceID, InvoiceNo, InvoiceDate, DueDate, DATEDIFF(day, DueDate, @AsOf) AS DaysPast, TotalAmt - AmtPaid AS Balance
 FROM Invoices WITH (NOLOCK) WHERE CustomerID = @CustomerID AND StatusCd = 'O' ORDER BY DueDate, InvoiceID
 GO
 CREATE PROCEDURE usp_Settings_List

@@ -64,4 +64,16 @@ Public Class EquipmentEdit
         lblMsg.Text = "Saved."
         LoadEquip()
     End Sub
+
+    Protected Sub Page_PreRender(ByVal sender As Object, ByVal e As EventArgs) Handles Me.PreRender
+        If CurUser().IsManager Then Exit Sub
+        If Session("EquipID") = 0 Then Response.Redirect("EquipmentList.aspx")
+        btnSave.Visible = False
+        txtCode.Enabled = False
+        txtDescr.Enabled = False
+        ddlCat.Enabled = False
+        txtDaily.Enabled = False
+        txtWeekly.Enabled = False
+        txtRepl.Enabled = False
+    End Sub
 End Class

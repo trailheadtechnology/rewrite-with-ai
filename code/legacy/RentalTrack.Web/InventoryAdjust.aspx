@@ -15,8 +15,8 @@
     Branch <asp:DropDownList ID="ddlBranch" runat="server" /> Change (+/-) <asp:TextBox ID="txtChg" runat="server" Width="50" /> Reason <asp:TextBox ID="txtReason" runat="server" MaxLength="100" />
     <asp:Button ID="btnAdjust" runat="server" Text="Adjust" />
     <h2>Transfer</h2>
-    From <asp:DropDownList ID="ddlFrom" runat="server" /> to <asp:DropDownList ID="ddlTo" runat="server" /> Qty <asp:TextBox ID="txtXfer" runat="server" Width="50" />
-    <asp:Button ID="btnXfer" runat="server" Text="Transfer" />
+    <asp:Panel runat="server" DefaultButton="btnXfer">From <asp:DropDownList ID="ddlFrom" runat="server" /> to <asp:DropDownList ID="ddlTo" runat="server" /> Qty <asp:TextBox ID="txtXfer" runat="server" Width="50" />
+    <asp:Button ID="btnXfer" runat="server" Text="Transfer" /></asp:Panel>
     <h2>Recent changes</h2>
     <asp:GridView ID="gvLog" runat="server" CssClass="grid" AutoGenerateColumns="false" EmptyDataText="None.">
         <Columns>

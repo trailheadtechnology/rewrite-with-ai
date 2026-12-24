@@ -165,7 +165,7 @@ GO
 CREATE PROCEDURE usp_Payment_RecentByCustomer
     @CustomerID int
 AS
-SELECT TOP 10 p.PayDate, i.InvoiceNo, p.Amt, p.PayMethod, p.RefNo
+SELECT TOP 10 p.PayDate, i.InvoiceID, i.InvoiceNo, p.Amt, p.PayMethod, p.RefNo
 FROM Payments p INNER JOIN Invoices i ON i.InvoiceID = p.InvoiceID
 WHERE i.CustomerID = @CustomerID ORDER BY p.PayDate DESC, p.PaymentID DESC
 GO

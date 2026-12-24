@@ -10,7 +10,7 @@
         &nbsp; Branch:
         <asp:DropDownList ID="ddlBranch" runat="server" AutoPostBack="true" />
     </div>
-    <asp:GridView ID="gvFind" runat="server" CssClass="grid" AutoGenerateColumns="false" Visible="false">
+    <asp:GridView ID="gvFind" runat="server" CssClass="grid" AutoGenerateColumns="false" Visible="false" EmptyDataText="No rentals found. To look up a customer, use &lt;a href=&quot;CustomerSearch.aspx&quot;&gt;Customers&lt;/a&gt;.">
         <Columns>
             <asp:HyperLinkField HeaderText="Rental" DataTextField="RentalNo" DataNavigateUrlFields="RentalID" DataNavigateUrlFormatString="RentalView.aspx?id={0}" />
             <asp:BoundField HeaderText="Customer" DataField="CustName" />

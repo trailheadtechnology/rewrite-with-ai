@@ -86,7 +86,7 @@ Public Class CustomerEdit
     End Sub
 
     Protected Sub btnAddContact_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnAddContact.Click
-        If txtCName.Text.Trim() = "" Then Exit Sub
+        If txtCName.Text.Trim() = "" Then lblErr.Text = "Enter the contact's name." : Exit Sub
         DB.RunProc("usp_CustContact_Save", "@ContactID", 0, "@CustomerID", CustID, "@ContactName", txtCName.Text, "@Phone", txtCPhone.Text, "@Email", txtCEmail.Text, "@IsPrimary", chkCPrimary.Checked)
         txtCName.Text = ""
         txtCPhone.Text = ""
@@ -100,7 +100,7 @@ Public Class CustomerEdit
     End Sub
 
     Protected Sub btnAddNote_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnAddNote.Click
-        If txtNote.Text.Trim() = "" Then Exit Sub
+        If txtNote.Text.Trim() = "" Then lblErr.Text = "Enter a note." : Exit Sub
         DB.RunProc("usp_CustNote_Add", "@CustomerID", CustID, "@NoteText", txtNote.Text, "@EmpID", CurUser().EmpID)
         txtNote.Text = ""
         LoadCust()

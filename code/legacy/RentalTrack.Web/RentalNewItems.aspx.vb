@@ -53,7 +53,7 @@ Public Class RentalNewItems
             lblErr.Text = "Enter a quantity."
             Exit Sub
         End If
-        If ddlEquip.SelectedValue = "" Then Exit Sub
+        If ddlEquip.SelectedValue = "" Then lblErr.Text = "No equipment selected." : Exit Sub
         Dim eqId As Integer = CInt(ddlEquip.SelectedValue)
         Dim already As Integer = 0
         Dim found As CartItem = Nothing

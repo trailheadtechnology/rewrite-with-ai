@@ -6,13 +6,13 @@ Public Class rptRentalsOut
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As EventArgs) Handles Me.Load
         If Not IsPostBack Then
             FillBranches(ddlBranch, True)
-            ddlBranch.SelectedValue = ReportFilter.Current().BranchID
+            ddlBranch.SelectedValue = IIf(Request.QueryString("br") <> "", Request.QueryString("br"), ReportFilter.Current().BranchID)
             RunReport()
         End If
     End Sub
 
     Private Sub RunReport()
-        Dim sql As String = "SELECT r.RentalNo, c.CustName, e.Descr, i.Qty - i.ReturnedQty AS QtyOut, r.StartDate, r.DueDate, i.LineAmt " & _
+        Dim sql As String = "SELECT r.RentalID, r.RentalNo, c.CustName, e.Descr, i.Qty - i.ReturnedQty AS QtyOut, r.StartDate, r.DueDate, i.LineAmt " & _
             "FROM Rentals r WITH (NOLOCK), RentalItems i WITH (NOLOCK), Customers c, Equipment e " & _
             "WHERE i.RentalID = r.RentalID AND c.CustomerID = r.CustomerID AND e.EquipmentID = i.EquipmentID " & _
             "AND r.StatusCd = 'O' AND i.ReturnedQty < i.Qty"

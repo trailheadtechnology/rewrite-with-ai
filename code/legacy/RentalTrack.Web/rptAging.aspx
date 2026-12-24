@@ -8,7 +8,7 @@
         <h2><asp:Label ID="lblDetail" runat="server" /></h2>
         <asp:GridView ID="gvDetail" runat="server" CssClass="grid" AutoGenerateColumns="false">
             <Columns>
-                <asp:BoundField HeaderText="Invoice" DataField="InvoiceNo" />
+                <asp:HyperLinkField HeaderText="Invoice" DataTextField="InvoiceNo" DataNavigateUrlFields="InvoiceID" DataNavigateUrlFormatString="InvoiceView.aspx?id={0}" />
                 <asp:BoundField HeaderText="Date" DataField="InvoiceDate" DataFormatString="{0:MM/dd/yyyy}" />
                 <asp:BoundField HeaderText="Due" DataField="DueDate" DataFormatString="{0:MM/dd/yyyy}" />
                 <asp:BoundField HeaderText="Days Past Due" DataField="DaysPast" />
