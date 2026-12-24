@@ -58,7 +58,7 @@ Public Class RentalReturn
     End Function
 
     Protected Sub btnCalc_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCalc.Click
-        If DateOk() Then BindGrid()
+        If DateOk() Then Recalc()
     End Sub
 
     Protected Sub btnReturn_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnReturn.Click
@@ -103,5 +103,26 @@ Public Class RentalReturn
         End If
         gvFees.DataSource = DB.GetTable("usp_LateFee_GetByRental", "@RentalID", Session("RentalID"))
         gvFees.DataBind()
+    End Sub
+
+    Private Sub Recalc()
+        Dim dt As DataTable = Session("ReturnItems")
+        If dt Is Nothing Then Response.Redirect("RentalReturn.aspx")
+        Dim q As Integer
+        Dim f As Decimal
+        feeTot = 0
+        For Each gr As GridViewRow In gvReturn.Rows
+            f = 0
+            If CType(gr.FindControl("chkBack"), CheckBox).Checked Then
+                If Not Integer.TryParse(CType(gr.FindControl("txtRetQty"), TextBox).Text, q) OrElse q < 1 OrElse q > dt.Rows(gr.RowIndex)("QtyOut") Then
+                    lblErr.Text = "Check the quantity on line " & (gr.RowIndex + 1) & "."
+                    Exit Sub
+                End If
+                f = CalcFee(dt.Rows(gr.RowIndex), q)
+            End If
+            CType(gr.FindControl("lblFee"), Label).Text = FmtMoney(f)
+            feeTot += f
+        Next
+        CType(gvReturn.FooterRow.FindControl("lblFeeTot"), Label).Text = FmtMoney(feeTot)
     End Sub
 End Class
