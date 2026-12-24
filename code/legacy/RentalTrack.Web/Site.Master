@@ -1,0 +1,42 @@
+<%@ Master Language="VB" AutoEventWireup="false" CodeBehind="Site.Master.vb" Inherits="RentalTrack.Site" %>
+<!DOCTYPE html>
+<html>
+<head runat="server">
+    <title>RentalTrack</title>
+    <link href="Styles/site.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+    <form id="form1" runat="server">
+        <div id="hdr">
+            <div class="usr">
+                <asp:Label ID="lblUser" runat="server" /> |
+                <asp:Label ID="lblBizDate" runat="server" /> |
+                <asp:LinkButton ID="lnkLogout" runat="server" Text="Sign out" CausesValidation="false" />
+            </div>
+            <div class="title">RentalTrack</div>
+        </div>
+        <div id="nav">
+            <a href="Default.aspx">Home</a>
+            <a href="Rentals.aspx">Rentals</a>
+            <a href="RentalNew.aspx">New Rental</a>
+            <a href="CustomerSearch.aspx">Customers</a>
+            <a href="InvoiceCreate.aspx">Invoicing</a>
+            <a href="PaymentEntry.aspx">Payments</a>
+            <a href="EquipmentList.aspx">Equipment</a>
+            <a href="Maintenance.aspx">Shop</a>
+            <a href="rptRentalsOut.aspx">Rentals Out</a>
+            <a href="rptOverdue.aspx">Overdue</a>
+            <a href="rptRevenue.aspx">Revenue</a>
+            <a href="rptUtilization.aspx">Utilization</a>
+            <a href="rptAging.aspx">Aging</a>
+            <asp:PlaceHolder ID="phAdmin" runat="server" Visible="false">
+                <a href="Settings.aspx">Settings</a>
+                <a href="Employees.aspx">Employees</a>
+            </asp:PlaceHolder>
+        </div>
+        <div id="main">
+            <asp:ContentPlaceHolder ID="MainContent" runat="server" />
+        </div>
+    </form>
+</body>
+</html>
