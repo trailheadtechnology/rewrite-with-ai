@@ -14,15 +14,15 @@ Public Class RentalNew
                 Dim c As RentalCart = Session("NewRental")
                 ddlCustomer.SelectedValue = c.CustomerID
                 ddlBranch.SelectedValue = c.BranchID
-                txtStart.Text = FmtDate(c.StartDate)
-                txtDue.Text = FmtDate(c.DueDate)
+                txtStart.Text = FmtDateBox(c.StartDate)
+                txtDue.Text = FmtDateBox(c.DueDate)
                 txtPO.Text = c.PONumber
                 txtNotes.Text = c.Notes
             Else
                 Session.Remove("NewRental")
                 ddlBranch.SelectedValue = CurUser().BranchID
-                txtStart.Text = FmtDate(BizDate())
-                txtDue.Text = FmtDate(BizDate().AddDays(1))
+                txtStart.Text = FmtDateBox(BizDate())
+                txtDue.Text = FmtDateBox(BizDate().AddDays(1))
                 If Session("SelectedCustomer") IsNot Nothing Then
                     ddlCustomer.SelectedValue = CType(Session("SelectedCustomer"), CustomerInfo).CustomerID
                 End If

@@ -9,8 +9,8 @@ Public Class rptRevenue
         If Not IsPostBack Then
             FillBranches(ddlBranch, True)
             Dim f As ReportFilter = ReportFilter.Current()
-            txtFrom.Text = FmtDate(f.FromDate)
-            txtTo.Text = FmtDate(f.ToDate)
+            txtFrom.Text = FmtDateBox(f.FromDate)
+            txtTo.Text = FmtDateBox(f.ToDate)
             ddlBranch.SelectedValue = f.BranchID
             RunReport()
         End If

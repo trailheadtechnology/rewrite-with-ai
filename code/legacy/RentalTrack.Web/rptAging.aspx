@@ -2,18 +2,8 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
     <h1>A/R Aging</h1>
     <asp:Label ID="lblErr" runat="server" CssClass="err" EnableViewState="false" />
-    As of <asp:TextBox ID="txtAsOf" runat="server" /> <asp:Button ID="btnRun" runat="server" Text="Run" />
+    As of <asp:TextBox ID="txtAsOf" runat="server" TextMode="Date" /> <asp:Button ID="btnRun" runat="server" Text="Run" />
     <br /><br />
-    <asp:GridView ID="gvAging" runat="server" CssClass="grid" AutoGenerateColumns="false" ShowFooter="true" DataKeyNames="CustomerID">
-        <Columns>
-            <asp:ButtonField HeaderText="Customer" DataTextField="CustName" CommandName="Detail" />
-            <asp:BoundField HeaderText="Current" DataField="CurrentAmt" DataFormatString="{0:c}" />
-            <asp:BoundField HeaderText="1-30" DataField="D30" DataFormatString="{0:c}" />
-            <asp:BoundField HeaderText="31-60" DataField="D60" DataFormatString="{0:c}" />
-            <asp:BoundField HeaderText="Over 60" DataField="D90" DataFormatString="{0:c}" />
-            <asp:BoundField HeaderText="Total" DataField="TotalDue" DataFormatString="{0:c}" />
-        </Columns>
-    </asp:GridView>
     <asp:Panel ID="pnlDetail" runat="server" Visible="false">
         <h2><asp:Label ID="lblDetail" runat="server" /></h2>
         <asp:GridView ID="gvDetail" runat="server" CssClass="grid" AutoGenerateColumns="false">
@@ -26,4 +16,15 @@
             </Columns>
         </asp:GridView>
     </asp:Panel>
+    <br />
+    <asp:GridView ID="gvAging" runat="server" CssClass="grid" AutoGenerateColumns="false" ShowFooter="true" DataKeyNames="CustomerID">
+        <Columns>
+            <asp:ButtonField HeaderText="Customer" DataTextField="CustName" CommandName="Detail" />
+            <asp:BoundField HeaderText="Current" DataField="CurrentAmt" DataFormatString="{0:c}" />
+            <asp:BoundField HeaderText="1-30" DataField="D30" DataFormatString="{0:c}" />
+            <asp:BoundField HeaderText="31-60" DataField="D60" DataFormatString="{0:c}" />
+            <asp:BoundField HeaderText="Over 60" DataField="D90" DataFormatString="{0:c}" />
+            <asp:BoundField HeaderText="Total" DataField="TotalDue" DataFormatString="{0:c}" />
+        </Columns>
+    </asp:GridView>
 </asp:Content>

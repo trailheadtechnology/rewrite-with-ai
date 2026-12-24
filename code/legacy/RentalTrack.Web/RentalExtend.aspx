@@ -5,7 +5,7 @@
     <table class="frm">
         <tr><td class="lbl">Customer</td><td><asp:Label ID="lblCust" runat="server" /></td></tr>
         <tr><td class="lbl">Current due date</td><td><asp:Label ID="lblDue" runat="server" /></td></tr>
-        <tr><td class="lbl">New due date</td><td><asp:TextBox ID="txtNewDue" runat="server" /></td></tr>
+        <tr><td class="lbl">New due date</td><td><asp:TextBox ID="txtNewDue" runat="server" TextMode="Date" /></td></tr>
         <tr><td class="lbl">Reason</td><td><asp:TextBox ID="txtReason" runat="server" Width="300" MaxLength="200" /></td></tr>
     </table>
     <asp:Button ID="btnSave" runat="server" Text="Save" /> <a href="RentalView.aspx">Back</a>

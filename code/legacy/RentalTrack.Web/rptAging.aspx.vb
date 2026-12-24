@@ -6,7 +6,7 @@ Public Class rptAging
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As EventArgs) Handles Me.Load
         If Not CurUser().IsManager Then Response.Redirect("Default.aspx")
         If Not IsPostBack Then
-            txtAsOf.Text = FmtDate(BizDate())
+            txtAsOf.Text = FmtDateBox(BizDate())
             RunReport()
         End If
     End Sub

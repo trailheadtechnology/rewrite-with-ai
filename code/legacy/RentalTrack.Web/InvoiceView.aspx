@@ -6,7 +6,7 @@
     <table class="frm">
         <tr><td class="lbl">Customer</td><td><asp:Label ID="lblCust" runat="server" /></td><td class="lbl">Rental</td><td><asp:HyperLink ID="lnkRental" runat="server" /></td></tr>
         <tr><td class="lbl">Date</td><td><asp:Label ID="lblDate" runat="server" /></td><td class="lbl">Status</td><td><asp:Label ID="lblStatus" runat="server" /></td></tr>
-        <tr><td class="lbl">Due</td><td colspan="3"><asp:TextBox ID="txtDue" runat="server" /> <asp:Button ID="btnDue" runat="server" Text="Change" /></td></tr>
+        <tr><td class="lbl">Due</td><td colspan="3"><asp:TextBox ID="txtDue" runat="server" TextMode="Date" /> <asp:Button ID="btnDue" runat="server" Text="Change" /></td></tr>
     </table>
     <asp:GridView ID="gvLines" runat="server" CssClass="grid" AutoGenerateColumns="false">
         <Columns>

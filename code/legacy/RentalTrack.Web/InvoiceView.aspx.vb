@@ -17,7 +17,7 @@ Public Class InvoiceView
         lnkRental.Text = r("RentalNo")
         lnkRental.NavigateUrl = "RentalView.aspx?id=" & r("RentalID")
         lblDate.Text = FmtDate(r("InvoiceDate"))
-        txtDue.Text = FmtDate(r("DueDate"))
+        txtDue.Text = FmtDateBox(r("DueDate"))
         lblStatus.Text = IIf(r("StatusCd") = "O", "Open", IIf(r("StatusCd") = "P", "Paid", "Void"))
         gvLines.DataSource = DB.GetTable("usp_InvoiceLines_Get", "@InvoiceID", id)
         gvLines.DataBind()

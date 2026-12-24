@@ -4,8 +4,8 @@ Public Class CustStatement
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As EventArgs) Handles Me.Load
         If Session("SelectedCustomer") Is Nothing Then Response.Redirect("CustomerSearch.aspx")
         If Not IsPostBack Then
-            txtTo.Text = FmtDate(BizDate())
-            txtFrom.Text = FmtDate(BizDate().AddMonths(-3))
+            txtTo.Text = FmtDateBox(BizDate())
+            txtFrom.Text = FmtDateBox(BizDate().AddMonths(-3))
             RunIt()
         End If
     End Sub

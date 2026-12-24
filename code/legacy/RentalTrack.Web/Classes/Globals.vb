@@ -20,6 +20,12 @@ Public Module Globals
         Return CDate(o).ToString("MM/dd/yyyy")
     End Function
 
+    ' date inputs only accept yyyy-MM-dd
+    Public Function FmtDateBox(ByVal o As Object) As String
+        If o Is Nothing OrElse IsDBNull(o) Then Return ""
+        Return CDate(o).ToString("yyyy-MM-dd")
+    End Function
+
     Public Function CurUser() As UserInfo
         Return CType(HttpContext.Current.Session("CurrentUser"), UserInfo)
     End Function

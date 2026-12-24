@@ -4,7 +4,7 @@
     <asp:Label ID="lblErr" runat="server" CssClass="err" EnableViewState="false" />
     <asp:Label ID="lblInfo" runat="server" />
     <asp:Panel ID="pnlEntry" runat="server">
-        <p>Return date: <asp:TextBox ID="txtRetDate" runat="server" /> <asp:Button ID="btnCalc" runat="server" Text="Recalculate" /></p>
+        <p>Return date: <asp:TextBox ID="txtRetDate" runat="server" TextMode="Date" /> <asp:Button ID="btnCalc" runat="server" Text="Recalculate" /></p>
         <asp:GridView ID="gvReturn" runat="server" CssClass="grid" AutoGenerateColumns="false" DataKeyNames="RentalItemID" ShowFooter="true">
             <Columns>
                 <asp:TemplateField HeaderText="Back">

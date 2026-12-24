@@ -13,7 +13,7 @@ Public Class RentalReturn
             lblInfo.Text = Server.HtmlEncode(r("CustName")) & ", due " & FmtDate(r("DueDate"))
             ViewState("Due") = r("DueDate")
             ViewState("Start") = r("StartDate")
-            txtRetDate.Text = FmtDate(BizDate())
+            txtRetDate.Text = FmtDateBox(BizDate())
             Session("ReturnItems") = DB.GetTable("usp_Return_GetOpenItems", "@RentalID", Session("RentalID"))
             BindGrid()
         End If
