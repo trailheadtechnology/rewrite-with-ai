@@ -149,3 +149,7 @@ code\legacy\Jobs\nightly.cmd
 ```
 
 This checks stock counts, moves the business date forward a day, puts customers with old unpaid invoices on hold, and clears out old log entries. On a real server you'd schedule it with Task Scheduler. Run `rebuild.cmd` again to get back to the original data. The new app has its own version, `code\rewrite\nightly.cmd`. Don't schedule both.
+
+## License
+
+[MIT](LICENSE)
