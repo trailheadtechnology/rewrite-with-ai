@@ -45,6 +45,7 @@ All times are from the system clock of the machine doing the work.
 - 2026-12-29 12:18:21: Stage 2: 12 behaviors changed one at a time in a temporary copy. A test caught every one. Copy deleted.
 - 2026-12-29 12:18:21: Stage 2 finished. 302 tests, all passing on the old app twice in a row.
 - 2026-12-29 12:18:22: Stage 3 started.
+- 2026-12-29 12:26:29: Stage 3 finished. First screen: equipment return.
 
 ## Notes by stage
 
