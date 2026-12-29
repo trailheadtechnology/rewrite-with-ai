@@ -12,16 +12,66 @@ All times are from the system clock of the machine doing the work.
 - 2026-12-29 11:59:45: Stage 2: 302 tests written, 292 pass on the old app, 10 wrong guesses to fix
 - 2026-12-29 12:04:59: Stage 2: all 302 tests pass on the old app, first run
 - 2026-12-29 12:09:29: Stage 2: second run in a row on the old app: Total: 302, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 267.262s
+- 2026-12-29 12:10:59: Question added: 1. Should 13 days cost more than 14?
+- 2026-12-29 12:10:59: Question added: 2. Is the late fee meant to be the only charge for late days?
+- 2026-12-29 12:11:00: Question added: 3. Should extending an overdue rental remove its late fee, and skip the credit and hold checks?
+- 2026-12-29 12:11:00: Question added: 4. After part of a rental is back, should extending charge for the part that's back?
+- 2026-12-29 12:11:00: Question added: 5. Should half cents in late fees go up, like everywhere else?
+- 2026-12-29 12:11:00: Question added: 6. Should damage be taxed?
+- 2026-12-29 12:11:01: Question added: 7. Is the limit on damage charges right, and should staff be told about it?
+- 2026-12-29 12:11:01: Question added: 8. Should the app stop the same invoice being paid twice?
+- 2026-12-29 12:11:01: Question added: 9. Should the app stop the same rental being returned twice?
+- 2026-12-29 12:11:02: Question added: 10. Should an invoice pick up charges added after its preview was opened?
+- 2026-12-29 12:11:02: Question added: 11. Should amounts be limited to whole cents?
+- 2026-12-29 12:11:02: Question added: 12. Should counter staff be able to change credit limits and the tax-exempt box?
+- 2026-12-29 12:11:02: Question added: 13. Should anyone be able to cancel an overdue rental, or delete damage charges?
+- 2026-12-29 12:11:03: Question added: 14. What should happen to damage on a cancelled rental?
+- 2026-12-29 12:11:03: Question added: 15. Should an early return cost less?
+- 2026-12-29 12:11:03: Question added: 16. Should a rental keep the late fee percent it started with?
+- 2026-12-29 12:11:03: Question added: 17. Should credit used include tax and discount on rentals that aren't invoiced yet?
+- 2026-12-29 12:11:04: Question added: 18. Should a reversed payment leave a record?
+- 2026-12-29 12:11:04: Question added: 19. Should rates, limits and settings refuse numbers that don't make sense?
+- 2026-12-29 12:11:04: Question added: 20. Should a void invoice say so when it's printed?
+- 2026-12-29 12:11:04: Question added: 21. Should an invoice show the discount percent it was made with?
+- 2026-12-29 12:11:05: Question added: 22. Should Aging for a past date use the balances from that date?
+- 2026-12-29 12:11:05: Question added: 23. Should Rentals Out show only the amount for what's still out?
+- 2026-12-29 12:11:05: Question added: 24. Is signing in with only an employee code good enough?
+- 2026-12-29 12:11:05: Question added: 25. I kept rentals in separate browser tabs apart. Is that right?
+- 2026-12-29 12:11:06: Question added: 26. Should paying what's owed take a customer off hold?
+- 2026-12-29 12:11:06: Question added: 27. Should counter staff be able to edit customers who have more than 10% discount?
+- 2026-12-29 12:11:06: Question added: 28. Should there be a limit on the start date?
+- 2026-12-29 12:11:07: Question added: 29. Should two pieces of equipment be allowed the same code?
+- 2026-12-29 12:11:07: Question added: 30. Should equipment that's already back be stuck until the whole rental is closed?
+- 2026-12-29 12:18:21: Stage 2: 12 behaviors changed one at a time in a temporary copy. A test caught every one. Copy deleted.
+- 2026-12-29 12:18:21: Stage 2 finished. 302 tests, all passing on the old app twice in a row.
 
 ## Notes by stage
-
-
-
-
-
 
 ### Stage 1
 
 - The old app built and the sample database rebuilt without problems.
 - For the second check I printed the code at every line cited in RULES.md and read it next to the rule. One citation was wrong (the 20-rental history pointed at the wrong file) and one rule needed clearer words (how late days are counted). Both are fixed.
 - Python isn't installed on this machine, so the checking script had to be rewritten for Node.
+
+### Stage 2
+
+- The first run of 109 tests failed 74 times. The tests were running in parallel against one database. The setting to stop that has the value `off` in xUnit's published schema but `none` in the runner, and the wrong value was ignored without a message. It's now set in code. The run after that failed once.
+- Restoring the database took over 3 seconds for each test while the old app held idle connections. Closing those connections first cut it to a quarter of a second, and the 109 tests went from 449 to 122 seconds.
+- Ten of the 302 tests failed on their first proper run because I'd guessed sample values, such as a customer's address or a month's total. I took the values from the old app and checked the revenue figures with a separate query. One failure was a real finding: the old app shows a server error page if you type text like `<long>` into any box. The test now uses text the old app accepts.
+- No test covers a rental open in two tabs (rule A13), because the new app is meant to differ there. See question 25.
+- Proof that the tests can fail. Each change was made alone in a copy outside the repo, and only the tests for that module were run:
+
+| Changed behavior | Tests that failed |
+|---|---|
+| Extension price: no week price under 7 days | 1 |
+| New rental price: no week price under 7 days | 2 |
+| Credit limit: exactly at the limit refused | 1 |
+| Damage: 10% added instead of 15% | 11 |
+| Invoice: late fees not taxed | 1 |
+| Payment: full balance refused | 3 |
+| Customer: counter staff can give any discount | 2 |
+| Stock: an adjustment can go below zero | 1 |
+| Aging: 30 days counted as 31-60 | 2 |
+| Nightly job: hold from 90 days instead of 91 | 1 |
+| Access: counter staff can open Revenue | 1 |
+| Stock trigger: returns not added back | 6 |

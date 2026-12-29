@@ -6,7 +6,7 @@ How to read it:
 
 - Pages are in `code/legacy/RentalTrack.Web`. SQL files are in `code/legacy/Database`. Numbers after the colon are line numbers.
 - **Main** is where the rule does its work. **Also** is every other place the same rule appears, including copies that could drift apart.
-- **Sure** is how sure I am about what the code does: High, Medium or Low. Rules marked "run" were also seen in the running app by a test in `code/tests`.
+- **Sure** is how sure I am about what the code does: High, Medium or Low. The tests in `code/tests` run most of these in the old app. No test disagreed with a rule.
 - "Counter staff" is role C. "Manager" means role M or A, unless it says admin only.
 - SQL short names: `01` tables, `02` triggers, `03` rentals, `04` customers, `05` equipment, `06` returns, `07` billing, `08` reports and admin, `09` jobs, `10` sample data.
 
