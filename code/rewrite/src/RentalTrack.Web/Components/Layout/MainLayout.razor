@@ -1,0 +1,47 @@
+@inherits LayoutComponentBase
+@inject SettingsService Settings
+
+<div id="hdr">
+    <div class="usr">
+        <span id="hdr-user">@(_user is null ? "" : $"{_user.Name} ({_user.BranchName})")</span> |
+        <span id="hdr-bizdate">Business date @Fmt.Date(_today)</span> |
+        <form method="post" action="/signout"><AntiforgeryToken /><button id="hdr-signout" class="link">Sign out</button></form>
+    </div>
+    <div class="title">RentalTrack</div>
+</div>
+<div id="nav">
+    <a href="/">Home</a>
+    <a href="/rentals">Rentals</a>
+    <a href="/rentals/new">New Rental</a>
+    <a href="/customers">Customers</a>
+    <a href="/invoicing">Invoicing</a>
+    <a href="/payments">Payments</a>
+    <a href="/equipment">Equipment</a>
+    <a href="/shop">Shop</a>
+    <a href="/reports/rentals-out">Rentals Out</a>
+    <a href="/reports/overdue">Overdue</a>
+    <a href="/reports/utilization">Utilization</a>
+    @if (_user?.IsManager == true)
+    {
+        <a href="/reports/revenue">Revenue</a>
+        <a href="/reports/aging">Aging</a>
+    }
+    @if (_user?.IsAdmin == true)
+    {
+        <a href="/settings">Settings</a>
+        <a href="/employees">Employees</a>
+    }
+</div>
+<div id="main">@Body</div>
+
+@code {
+    [CascadingParameter] private HttpContext Http { get; set; } = null!;
+    private CurrentUser? _user;
+    private DateTime _today;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _user = SignedIn.From(Http.User);
+        _today = await Settings.Today();
+    }
+}

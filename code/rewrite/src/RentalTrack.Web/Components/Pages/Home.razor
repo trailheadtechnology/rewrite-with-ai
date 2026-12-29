@@ -1,0 +1,12 @@
+@page "/"
+@rendermode Live
+@inherits AppPage
+
+<Page Of="this">
+    <Heading>Home</Heading>
+    <ChildContent></ChildContent>
+</Page>
+
+@code {
+    protected override Task Load() => Task.CompletedTask;
+}

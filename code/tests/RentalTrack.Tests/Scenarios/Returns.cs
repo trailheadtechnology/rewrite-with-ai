@@ -254,6 +254,17 @@ public class Returns(AppFixture fx) : Scenario(fx)
     }
 
     [Fact]
+    public async Task Enter_works_out_the_late_fees_without_saving()
+    {
+        await App.SignIn("CTR1");
+        await App.Open(Screen.RentalReturn, 1041);
+        await App.Set(Ui.Return.Date, "2026-10-17");
+        await App.PressEnter(Ui.Return.Date);
+        Assert.Equal("$14.50", (await App.Table(Ui.Return.Items)).Rows.Last().Cells[4]);
+        Assert.Equal("O", Db.Text("SELECT StatusCd FROM Rentals WHERE RentalID = 1041"));
+    }
+
+    [Fact]
     public async Task A_rental_that_is_not_open_goes_to_the_rental_page_instead()
     {
         await App.SignIn("CTR1");

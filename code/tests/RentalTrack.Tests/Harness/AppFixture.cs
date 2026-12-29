@@ -17,10 +17,10 @@ namespace RentalTrack.Tests.Harness;
 /// </summary>
 public sealed class AppFixture : IAsyncLifetime
 {
-    private Process? _app;
+    private Process? _app, _other;
     private IPlaywright? _pw;
     private IBrowser? _browser;
-    private string _url = "";
+    private string _url = "", _otherUrl = "";
 
     public string AppName { get; } = (Environment.GetEnvironmentVariable("RENTALTRACK_APP") ?? "old").ToLowerInvariant();
     public Database Db { get; } = new(Environment.GetEnvironmentVariable("RENTALTRACK_SERVER") ?? @".\SQLEXPRESS");
@@ -32,50 +32,71 @@ public sealed class AppFixture : IAsyncLifetime
 
         var port = FreePort();
         _url = $"http://localhost:{port}";
-        _app = AppName switch
-        {
-            "old" => OldApp.Start(CodeRoot, port),
-            "new" => NewApp.Start(CodeRoot, port, Db.Server),
-            _ => throw new InvalidOperationException("RENTALTRACK_APP must be old or new, not " + AppName)
-        };
+        _app = StartApp(AppName, port);
         AppDomain.CurrentDomain.ProcessExit += (_, _) => StopApp();
-        await WaitUntilUp();
+        await WaitUntilUp(_app, _url);
 
         _pw = await Playwright.CreateAsync();
         _browser = await _pw.Chromium.LaunchAsync(new() { Channel = "msedge", Headless = true });
     }
 
+    private Process StartApp(string name, int port) => name switch
+    {
+        "old" => OldApp.Start(CodeRoot, port),
+        "new" => NewApp.Start(CodeRoot, port, Db.Server),
+        _ => throw new InvalidOperationException("RENTALTRACK_APP must be old or new, not " + name)
+    };
+
     /// <summary>A new browser with its own cookies, like another person at another desk.</summary>
-    public async Task<RentalApp> NewPerson()
+    public Task<RentalApp> NewPerson() => NewPerson(AppName, _url);
+
+    /// <summary>For comparing the two apps. Starts the other one the first time.</summary>
+    public async Task<RentalApp> NewPersonOnTheOtherApp()
+    {
+        var name = AppName == "old" ? "new" : "old";
+        if (_other == null)
+        {
+            var port = FreePort();
+            _otherUrl = $"http://localhost:{port}";
+            _other = StartApp(name, port);
+            await WaitUntilUp(_other, _otherUrl);
+        }
+        return await NewPerson(name, _otherUrl);
+    }
+
+    private async Task<RentalApp> NewPerson(string name, string url)
     {
         var ctx = await _browser!.NewContextAsync(new() { Locale = "en-US", ViewportSize = new() { Width = 1280, Height = 900 } });
         ctx.SetDefaultTimeout(15000);
         var page = await ctx.NewPageAsync();
         page.Dialog += async (_, d) => await d.AcceptAsync();
-        return AppName == "old" ? new OldApp(page, _url, this) : new NewApp(page, _url, this);
+        return name == "old" ? new OldApp(page, url, this) : new NewApp(page, url, this);
     }
 
-    private async Task WaitUntilUp()
+    private static async Task WaitUntilUp(Process app, string url)
     {
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         var until = DateTime.UtcNow.AddSeconds(120);
         while (true)
         {
-            if (_app!.HasExited) throw new InvalidOperationException("The app stopped while starting, exit code " + _app.ExitCode);
+            if (app.HasExited) throw new InvalidOperationException("The app stopped while starting, exit code " + app.ExitCode);
             try
             {
-                if ((await http.GetAsync(_url + "/")).StatusCode == HttpStatusCode.OK) return;
+                if ((await http.GetAsync(url + "/")).StatusCode == HttpStatusCode.OK) return;
             }
             catch (HttpRequestException) { }
-            if (DateTime.UtcNow > until) throw new TimeoutException("The app didn't start at " + _url);
+            if (DateTime.UtcNow > until) throw new TimeoutException("The app didn't start at " + url);
             await Task.Delay(250);
         }
     }
 
     private void StopApp()
     {
-        try { if (_app is { HasExited: false }) _app.Kill(entireProcessTree: true); }
-        catch (InvalidOperationException) { }
+        foreach (var p in new[] { _app, _other })
+        {
+            try { if (p is { HasExited: false }) p.Kill(entireProcessTree: true); }
+            catch (InvalidOperationException) { }
+        }
     }
 
     public async ValueTask DisposeAsync()

@@ -1,0 +1,17 @@
+@* The frame around every page: heading, messages, then the page itself once it has its data. *@
+@if (Of.Ready)
+{
+    <div data-seq="@Of.Seq">
+        <h1>@Heading</h1>
+        @if (Of.Ok != "") { <span class="ok">@Of.Ok</span> }
+        @if (Of.Err != "") { <span class="err">@Of.Err</span> }
+        @ChildContent
+    </div>
+}
+<PageTitle>RentalTrack</PageTitle>
+
+@code {
+    [Parameter, EditorRequired] public AppPage Of { get; set; } = null!;
+    [Parameter, EditorRequired] public RenderFragment Heading { get; set; } = null!;
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+}

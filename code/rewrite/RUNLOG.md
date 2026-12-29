@@ -44,6 +44,7 @@ All times are from the system clock of the machine doing the work.
 - 2026-12-29 12:11:07: Question added: 30. Should equipment that's already back be stuck until the whole rental is closed?
 - 2026-12-29 12:18:21: Stage 2: 12 behaviors changed one at a time in a temporary copy. A test caught every one. Copy deleted.
 - 2026-12-29 12:18:21: Stage 2 finished. 302 tests, all passing on the old app twice in a row.
+- 2026-12-29 12:18:22: Stage 3 started.
 
 ## Notes by stage
 
@@ -75,3 +76,10 @@ All times are from the system clock of the machine doing the work.
 | Nightly job: hold from 90 days instead of 91 | 1 |
 | Access: counter staff can open Revenue | 1 |
 | Stock trigger: returns not added back | 6 |
+
+### Stage 3
+
+- The solution didn't build the first time, because a class that registers services was in the library, which has no reference for that. It moved to the web project.
+- 30 of the 32 return tests passed on the first run on the new page. The other two open the rental and invoicing pages, which come in stage 4.
+- Compared with the old page on the same data, with and without an error, and after a full and a partial return. Words, buttons, boxes and layout are the same. `code\tests\compare.cmd` does this for any page.
+- Trying the pages by hand showed something the tests had missed: in the old app, pressing Enter in a box clicks the first button on the page. The new app now does the same, and there are 2 more tests for it, so 304 in total. Both pass on the old app.

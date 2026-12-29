@@ -79,8 +79,11 @@ public abstract class RentalApp(IPage page, string baseUrl)
 
     public Task Press(string button) => Act(() => page.Locator(Css(button)).ClickAsync());
 
+    /// <summary>Presses the Enter key in a box.</summary>
+    public Task PressEnter(string field) => Act(() => page.Locator(Css(field)).PressAsync("Enter"));
+
     /// <summary>Presses a button that the page itself refuses, so nothing is sent.</summary>
-    public Task PressBlocked(string button) => page.Locator(Css(button)).ClickAsync();
+    public virtual Task PressBlocked(string button) => page.Locator(Css(button)).ClickAsync();
 
     /// <summary>Clicks a link by its text, in the page or the menu.</summary>
     public Task Follow(string linkText) =>

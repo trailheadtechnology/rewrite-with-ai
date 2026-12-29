@@ -1,0 +1,75 @@
+@page "/rentals/{Id:int}/return"
+@rendermode Live
+@inherits AppPage
+@inject ReturnService Returns
+
+<Page Of="this">
+    <Heading>Return <span id="return-no">@_form.RentalNo</span></Heading>
+    <ChildContent>
+        <span id="return-info">@_form.CustName, due @Fmt.Date(_form.Due)</span>
+        @if (_done == null)
+        {
+            <p>Return date: <DateBox Id="return-date" @bind-Value="_form.Date" /> <button id="return-recalc" @onclick="() => Act(() => Returns.Recalculate(_form))">Recalculate</button></p>
+            <table id="return-items" class="grid">
+                <tr><th>Back</th><th>Equipment</th><th>Out</th><th>Returning</th><th>Late Fee</th></tr>
+                @foreach (var l in _form.Lines)
+                {
+                    <tr>
+                        <td><input type="checkbox" @bind="l.Back" /></td>
+                        <td>@l.Item.Descr</td>
+                        <td>@l.Item.QtyOut</td>
+                        <td><input @bind="l.Qty" style="width:40px" /></td>
+                        <td>@Fmt.Money(l.Fee)</td>
+                    </tr>
+                }
+                <tr><td></td><td></td><td></td><td></td><td><b>@Fmt.Money(_form.TotalFee)</b></td></tr>
+            </table>
+            <br />
+            <button id="return-complete" @onclick="() => Act(Complete)">Complete Return</button>
+        }
+        else
+        {
+            <span id="return-done" class="ok">@_done</span>
+            <table id="return-fees" class="grid">
+                @if (_fees.Count == 0)
+                {
+                    <tr><td colspan="3">No late fees.</td></tr>
+                }
+                else
+                {
+                    <tr><th>Equipment</th><th>Qty</th><th>Late Fee</th></tr>
+                    @foreach (var f in _fees)
+                    {
+                        <tr><td>@f.Descr</td><td>@f.ReturnedQty</td><td>@Fmt.Usd(f.LateFee)</td></tr>
+                    }
+                }
+            </table>
+            <p>
+                <a href="/rentals/@Id/damage">Add damage</a> |
+                <a href="/rentals/@Id">Back to rental</a> |
+                @if (_allBack) { <a id="return-invoice" href="/invoicing/@Id">Invoice now</a> }
+            </p>
+        }
+    </ChildContent>
+</Page>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private ReturnForm _form = null!;
+    private string? _done;
+    private bool _allBack;
+    private List<ItemLateFee> _fees = [];
+
+    protected override async Task Load()
+    {
+        if (await Returns.Open(Id) is { } form) _form = form;
+        else Go($"/rentals/{Id}");
+    }
+
+    private async Task Complete()
+    {
+        _allBack = await Returns.Complete(_form);
+        _done = _allBack ? "All equipment is back." : "Return saved. Some equipment is still out.";
+        _fees = await Returns.Fees(Id);
+    }
+}

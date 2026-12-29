@@ -259,6 +259,25 @@ public class CustomerRecords(AppFixture fx) : Scenario(fx)
     }
 
     [Fact]
+    public async Task Enter_presses_the_button_that_goes_with_the_box()
+    {
+        await App.SignIn("CTR1");
+        await App.Open(Screen.Customers);
+        await App.Set(Ui.Customers.Name, "marlow");
+        await App.PressEnter(Ui.Customers.Name);
+        Assert.Equal(5, (await App.Table(Ui.Customers.List)).Rows.Count());
+
+        await App.Open(Screen.Customer, 1);
+        await App.Set(Ui.Customer.NoteText, "Called about the lift.");
+        await App.PressEnter(Ui.Customer.NoteText);
+        Assert.Contains("Called about the lift.", await App.PageText());
+        Assert.Equal("Called about the lift.", Db.Text("SELECT NoteText FROM CustomerNotes WHERE CustomerID = 1 AND NoteText LIKE 'Called%'"));
+        await App.Set(Ui.Customer.Phone, "555-0199");
+        await App.PressEnter(Ui.Customer.Phone);
+        Assert.Equal("555-0199", Db.Text("SELECT Phone FROM Customers WHERE CustomerID = 1"));
+    }
+
+    [Fact]
     public async Task An_unknown_customer_goes_to_the_search()
     {
         await App.SignIn("CTR1");

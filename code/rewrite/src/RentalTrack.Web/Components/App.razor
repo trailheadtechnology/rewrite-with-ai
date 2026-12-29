@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <base href="/" />
+    <link rel="stylesheet" href="@Assets["site.css"]" />
+    <link rel="icon" href="data:," />
+    <HeadOutlet />
+</head>
+@* Every link loads a full page. That keeps the sign-in and the business date in the header up to date. *@
+<body data-enhance-nav="false">
+    <Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+        <Found Context="route">
+            <RouteView RouteData="route" DefaultLayout="typeof(MainLayout)" />
+        </Found>
+    </Router>
+    <div id="blazor-error-ui">Something went wrong on this page. <a href="">Load it again</a>, and check what was saved.</div>
+    <dialog id="components-reconnect-modal">
+        <p class="waiting">Connecting to the server again...</p>
+        <p class="failed">The connection to the server was lost.</p>
+        <button id="components-reconnect-button" class="failed">Load the page again</button>
+    </dialog>
+    <script src="@Assets["app.js"]" type="module"></script>
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+</html>
