@@ -37,3 +37,11 @@ You need everything in the main README, plus the .NET 10 SDK and Microsoft Edge.
 - `rebuild.cmd` runs once at the start. Before each test, the database is restored from a backup of that data, so tests can run alone or in any order.
 - Tests never run in parallel, because they share one database.
 - Expected values were taken from the old app.
+
+## Compare the two apps side by side
+
+```
+code\tests\compare.cmd C:\temp\compare
+```
+
+This opens 68 page states in both apps, on the same data, and saves a picture of each one in that folder. `report.txt` says where the words, buttons or boxes differ. Add the start of a name to do only some of them, such as `invoice`. It rebuilds the database too.

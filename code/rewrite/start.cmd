@@ -10,4 +10,4 @@ call "%~dp0build.cmd" || exit /b 1
 set ConnectionStrings__RentalTrack=Data Source=%SRV%;Initial Catalog=RentalTrack;Integrated Security=True;Encrypt=False
 cd /d "%~dp0publish\web"
 echo RentalTrack: http://localhost:%PORT%
-RentalTrack.Web.exe --urls http://localhost:%PORT%
+.\RentalTrack.Web.exe --urls http://localhost:%PORT%

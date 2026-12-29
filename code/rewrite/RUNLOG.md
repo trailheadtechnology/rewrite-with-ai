@@ -54,6 +54,7 @@ All times are from the system clock of the machine doing the work.
 - 2026-12-29 13:13:51: Stage 5: full run on the new app, second in a row. Total: 328, Errors: 0, Failed: 0.
 - 2026-12-29 13:18:23: Stage 5: full run on the old app, with the tests added since stage 2. Total: 328, Errors: 0, Failed: 0.
 - 2026-12-29 13:18:59: Stage 5 finished. 327 tests pass on both apps.
+- 2026-12-29 13:19:00: Stage 6 started.
 
 ## Notes by stage
 
