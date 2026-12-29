@@ -3,6 +3,7 @@
 @layout SignInLayout
 @using Microsoft.AspNetCore.Authentication
 @inject StaffService Staff
+@inject UserMemoryStore Memories
 @inject NavigationManager Nav
 
 <PageTitle>RentalTrack - Sign in</PageTitle>
@@ -28,6 +29,8 @@
         try
         {
             var user = await Staff.SignIn(Code);
+            // Signing in as someone else ends the first sign-in, in every tab
+            if (SignedIn.From(Http.User) is { } before) Memories.Forget(before);
             await Http.SignInAsync(SignedIn.ToPrincipal(user));
             Nav.NavigateTo(SignedIn.SafeReturn(Ret));
         }

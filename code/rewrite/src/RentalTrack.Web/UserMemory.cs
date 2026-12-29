@@ -40,6 +40,9 @@ public sealed class UserMemoryStore(IMemoryCache cache)
         return new UserMemory(user);
     })!;
 
+    /// <summary>False once they've signed out, in this tab or another one.</summary>
+    public bool Has(CurrentUser user) => cache.TryGetValue(Key(user), out _);
+
     public void Forget(CurrentUser user) => cache.Remove(Key(user));
 
     private static string Key(CurrentUser user) => "memory:" + user.SessionId;

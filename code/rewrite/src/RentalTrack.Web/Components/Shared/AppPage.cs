@@ -97,13 +97,12 @@ public abstract class AppPage : ComponentBase
     private async Task<bool> StillSignedIn()
     {
         var idle = DateTime.UtcNow - _lastUsed;
-        if (idle > SignedIn.IdleLimit)
+        if (idle > SignedIn.IdleLimit || !Memories.Has(User)) // looking it up also keeps it from expiring
         {
             Go("/signin?ret=" + Uri.EscapeDataString(new Uri(Nav.Uri).PathAndQuery));
             return false;
         }
         _lastUsed = DateTime.UtcNow;
-        Memories.For(User); // keeps it from expiring
         if (idle > TimeSpan.FromSeconds(30)) await Js.InvokeVoidAsync("fetch", "/ping");
         return true;
     }

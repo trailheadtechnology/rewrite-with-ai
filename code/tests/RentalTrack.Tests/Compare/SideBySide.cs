@@ -24,6 +24,7 @@ public class SideBySide(AppFixture fx)
         new("home-find-number", "MGR1", Screen.Home, 0, async a => { await a.Set(Ui.Home.Find, "R-9"); await a.Press(Ui.Home.Go); }),
         new("rentals", "CTR1", Screen.Rentals),
         new("rentals-all", "CTR1", Screen.Rentals, 0, a => a.Choose(Ui.Rentals.Status, "All")),
+        new("rentals-all-page11", "CTR1", Screen.Rentals, 0, async a => { await a.Choose(Ui.Rentals.Status, "All"); await a.PressPage(Ui.Rentals.RentalList, "..."); }),
         new("rentals-customers", "CTR1", Screen.Rentals, 0, async a => { await a.Press(Ui.Rentals.TabCustomers); await a.PressPage(Ui.Rentals.CustomerList, "2"); }),
         new("rentals-invoices", "CTR1", Screen.Rentals, 0, a => a.Press(Ui.Rentals.TabInvoices)),
         new("rentals-none", "CTR1", Screen.Rentals, 0, async a => { await a.Set(Ui.Rentals.Search, "zzz"); await a.Press(Ui.Rentals.Go); }),

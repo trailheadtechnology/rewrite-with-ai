@@ -50,6 +50,13 @@ public sealed class AppFixture : IAsyncLifetime
     /// <summary>A new browser with its own cookies, like another person at another desk.</summary>
     public Task<RentalApp> NewPerson() => NewPerson(AppName, _url);
 
+    /// <summary>Another tab in the same browser, so with the same sign-in.</summary>
+    public async Task<RentalApp> NewTab(RentalApp app)
+    {
+        var page = await app.Page.Context.NewPageAsync();
+        return app is OldApp ? new OldApp(page, app.BaseUrl, this) : new NewApp(page, app.BaseUrl, this);
+    }
+
     /// <summary>For comparing the two apps. Starts the other one the first time.</summary>
     public async Task<RentalApp> NewPersonOnTheOtherApp()
     {

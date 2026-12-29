@@ -63,6 +63,20 @@ public class Access(AppFixture fx) : Scenario(fx)
         Assert.Equal(Screen.SignIn, App.Where);
     }
 
+    [Fact]
+    public async Task Signing_out_in_one_tab_signs_out_the_others()
+    {
+        await App.SignIn("CTR1");
+        await App.Open(Screen.Rental, 1048);
+        await App.Set(Ui.Rental.Po, "PO-LATE");
+        var other = await NewTab();
+        await other.Open(Screen.Home);
+        await other.Press(Ui.Header.SignOut);
+        await App.Press(Ui.Rental.SavePo);
+        Assert.Equal(Screen.SignIn, App.Where);
+        Assert.Equal("0", Db.Text("SELECT COUNT(*) FROM Rentals WHERE PONumber = 'PO-LATE'"));
+    }
+
     [Theory]
     [InlineData("CTR1", Screen.Revenue, Screen.Home)]
     [InlineData("CTR1", Screen.Aging, Screen.Home)]

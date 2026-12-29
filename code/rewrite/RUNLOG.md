@@ -48,6 +48,12 @@ All times are from the system clock of the machine doing the work.
 - 2026-12-29 12:26:29: Stage 3 finished. First screen: equipment return.
 - 2026-12-29 12:26:30: Stage 4 started.
 - 2026-12-29 12:49:38: Stage 4 finished. All pages, reports and the nightly job are built.
+- 2026-12-29 12:49:38: Stage 5 started.
+- 2026-12-29 12:55:29: Stage 5: first full run on the new app. 304 passed, 0 failed.
+- 2026-12-29 13:09:19: Stage 5: full run on the new app. Total: 328, Errors: 0, Failed: 0.
+- 2026-12-29 13:13:51: Stage 5: full run on the new app, second in a row. Total: 328, Errors: 0, Failed: 0.
+- 2026-12-29 13:18:23: Stage 5: full run on the old app, with the tests added since stage 2. Total: 328, Errors: 0, Failed: 0.
+- 2026-12-29 13:18:59: Stage 5 finished. 327 tests pass on both apps.
 
 ## Notes by stage
 
@@ -95,3 +101,12 @@ All times are from the system clock of the machine doing the work.
 - Bookmarks to the old "new customer" and "new equipment" pages went to the lists. They now open the new pages.
 - Two rules were added to RULES.md: A14 (the Enter key) and A15 (text that looks like a tag is refused).
 - 67 page states were opened in both apps and compared. The words differ on two, both invoices: the old page leaves `|` marks where a link is hidden, and the new one doesn't.
+
+### Stage 5
+
+- The first full run on the new app passed: 304 of 304. So the tests found no differences in calculations, stock, statuses or messages at that point. The only failures had come earlier, while building: two return tests that needed pages I hadn't built yet, and 21 of 24 access tests, which failed when I ran the app the way `start.cmd` did then (see stage 4).
+- Because nothing failed, I broke the new app in five places in a temporary copy, one at a time. A test caught each one: 2 free days instead of 1 (14 tests failed), 10% on damage (12), no hold check (1), credit above the balance (1), transfer of more than is on hand (1). The copy is deleted.
+- Reading the code turned up a difference the tests didn't cover. After signing out in one tab, a page still open in another tab could go on saving. The old app sends that tab to sign-in. Fixed, with a new test that passes on both apps.
+- Added 22 tests for numbers typed in unusual ways, such as `(20)` or `1e3`, in case the two .NET versions read them differently. They don't.
+- That makes 327 tests. They passed twice in a row on the new app, and once on the old app. The runner counts 328, because it also lists the side-by-side comparison, which only runs when asked.
+- Side by side: 68 page states. 66 have the same words, buttons, boxes and colors. The other two are the hidden `|` marks. Compared by pixel, what's left is outlines on the focused box or button and text moved by less than a pixel.

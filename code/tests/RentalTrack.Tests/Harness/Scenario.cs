@@ -26,6 +26,9 @@ public abstract class Scenario(AppFixture fx) : IAsyncLifetime
         return p;
     }
 
+    /// <summary>A second tab in the same browser.</summary>
+    protected Task<RentalApp> NewTab() => fx.NewTab(App);
+
     public async ValueTask DisposeAsync()
     {
         foreach (var p in _people) await p.Page.Context.CloseAsync();
