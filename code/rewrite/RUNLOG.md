@@ -55,6 +55,7 @@ All times are from the system clock of the machine doing the work.
 - 2026-12-29 13:18:23: Stage 5: full run on the old app, with the tests added since stage 2. Total: 328, Errors: 0, Failed: 0.
 - 2026-12-29 13:18:59: Stage 5 finished. 327 tests pass on both apps.
 - 2026-12-29 13:19:00: Stage 6 started.
+- 2026-12-29 13:23:57: Stage 6 finished. Full run-through done, checklist written.
 
 ## Notes by stage
 
@@ -111,3 +112,12 @@ All times are from the system clock of the machine doing the work.
 - Added 22 tests for numbers typed in unusual ways, such as `(20)` or `1e3`, in case the two .NET versions read them differently. They don't.
 - That makes 327 tests. They passed twice in a row on the new app, and once on the old app. The runner counts 328, because it also lists the side-by-side comparison, which only runs when asked.
 - Side by side: 68 page states. 66 have the same words, buttons, boxes and colors. The other two are the hidden `|` marks. Compared by pixel, what's left is outlines on the focused box or button and text moved by less than a pixel.
+
+### Stage 6
+
+- From a fresh database, I worked the same day in both apps: new customer, rental, extension, damage, late return in two parts, invoice, payment, credit memo, reversal, void, transfer, shop order, new employee, nightly job and every report. The new app was the one started with `start.cmd`.
+- The words and amounts were the same at all 37 steps, and 17 tables had the same contents afterward.
+- `start.cmd` failed on the first try. It didn't find the program in its own folder, because this shell is set not to look there. Fixed, and the run-through was repeated.
+- The first comparison listed differences that weren't real: my script read button captions from one app and not the other. Repeated with the buttons compared separately.
+- The app also builds and starts from a new clone of this repo.
+- Not tested: a real server, printing on paper, browsers other than Edge, and many people at once. These are in CHECKLIST.md.
