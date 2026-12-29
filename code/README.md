@@ -2,6 +2,8 @@
 
 There are two versions of the same app here: the old one, and the new one an AI wrote to replace it. This was one full rewrite, so the whole new app was built before anyone would switch to it. There's no gradual migration in this repo.
 
+The talk also compares this with a person doing the same rewrite without AI. That side is an estimate, so there's no code for it here. The hours are in [`clock-estimate.xlsx`](rewrite-run/clock-estimate.xlsx).
+
 The app, the company and all of the data are made up for the talk. Run every command below from the root of the repo.
 
 ## RentalTrack
