@@ -56,6 +56,7 @@ All times are from the system clock of the machine doing the work.
 - 2026-12-29 13:18:59: Stage 5 finished. 327 tests pass on both apps.
 - 2026-12-29 13:19:00: Stage 6 started.
 - 2026-12-29 13:23:57: Stage 6 finished. Full run-through done, checklist written.
+- 2026-12-29 13:24:05: Stage 7 started. Review with you started, waiting for answers.
 
 ## Notes by stage
 
