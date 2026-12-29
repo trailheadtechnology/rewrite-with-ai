@@ -14,7 +14,6 @@ public class PaymentsAndCredits(AppFixture fx) : Scenario(fx)
     [InlineData("1047.34", "O", "1047.3400")]
     [InlineData("1047.35", "P", "1047.3500")]
     [InlineData("$1,000.00", "O", "1000.0000")]
-    [InlineData("10.005", "O", "10.0050")] // a fraction of a cent is kept
     public async Task A_payment_up_to_the_balance_is_taken(string amount, string status, string paid)
     {
         await App.SignIn("CTR1");
@@ -30,6 +29,34 @@ public class PaymentsAndCredits(AppFixture fx) : Scenario(fx)
         Assert.Equal($"{status} | 1047.3500 | {paid}", Inv(888));
         Assert.Equal($"888 | 2026-10-19 | {paid} | Card | 4411 | 4", LastPayment());
         if (status == "P") Assert.Equal("No open invoices.", (await App.Table(Ui.Payments.Open)).Note);
+    }
+
+    [Theory]
+    [InlineData("10.005", "10.0050")]
+    [InlineData("1047.349", "1047.3490")]
+    public async Task Payments_with_part_of_a_cent(string amount, string oldPaid)
+    {
+        await App.SignIn("CTR1");
+        await App.Open(Screen.Payments, 1);
+        await App.SetInRow(Ui.Payments.Open, 0, "Pay", amount);
+        await App.Press(Ui.Payments.Post);
+        const string decision = "Question 11: refuse more than two decimals";
+        Assert.Equal(Decided(decision, "Payment posted.", ""), await App.Ok());
+        Assert.Equal(Decided(decision, "", "Amounts can't have fractions of a cent."), await App.Error());
+        Assert.Equal("O | 1047.3500 | " + Decided(decision, oldPaid, "0.0000"), Inv(888));
+    }
+
+    [Fact]
+    public async Task A_credit_with_part_of_a_cent()
+    {
+        await App.SignIn("MGR1");
+        await App.Open(Screen.CreditMemo, 888);
+        await App.Set(Ui.Credit.Amount, "10.005");
+        await App.Set(Ui.Credit.Reason, "Goodwill");
+        await App.Press(Ui.Credit.Save);
+        const string decision = "Question 11: refuse more than two decimals";
+        if (IsNew) Assert.Equal("Amounts can't have fractions of a cent.", await App.Error());
+        Assert.Equal("O | 1047.3500 | " + Decided(decision, "10.0050", "0.0000"), Inv(888));
     }
 
     [Theory]
@@ -100,8 +127,50 @@ public class PaymentsAndCredits(AppFixture fx) : Scenario(fx)
         await other.SetInRow(Ui.Payments.Open, 0, "Pay", "1047.35");
         await other.Press(Ui.Payments.Post);
 
-        Assert.Equal("Payment posted.", await other.Ok());
-        Assert.Equal("P | 1047.3500 | 2094.7000", Inv(888));
+        Assert.Equal(Decided(PaidTwice, "Payment posted.", ""), await other.Ok());
+        Assert.Equal(Decided(PaidTwice, "", Changed), await other.Error());
+        Assert.Equal(Decided(PaidTwice, "P | 1047.3500 | 2094.7000", "P | 1047.3500 | 1047.3500"), Inv(888));
+    }
+
+    private const string PaidTwice = "Question 8: check the balance again when saving and refuse the second one";
+    private const string Changed = "Someone else changed what's owed on INV-5888. Check the balance and try again.";
+
+    [Fact]
+    public async Task Two_people_taking_the_same_part_payment()
+    {
+        await App.SignIn("CTR1");
+        var other = await Another("CTR2");
+        await App.Open(Screen.Payments, 1);
+        await other.Open(Screen.Payments, 1);
+        await App.SetInRow(Ui.Payments.Open, 0, "Pay", "500");
+        await App.Press(Ui.Payments.Post);
+        await other.SetInRow(Ui.Payments.Open, 0, "Pay", "500");
+        await other.Press(Ui.Payments.Post);
+
+        Assert.Equal(Decided(PaidTwice, "", Changed), await other.Error());
+        Assert.Equal("O | 1047.3500 | " + Decided(PaidTwice, "1000.0000", "500.0000"), Inv(888));
+        if (!IsNew) return;
+        // The new balance shows, with what was typed still there, so a second payment that's meant can be posted
+        Assert.Equal("INV-5888 | 07/30/2026 | $1,047.35 | $547.35 | [500]", (await other.Table(Ui.Payments.Open)).Text);
+        await other.Press(Ui.Payments.Post);
+        Assert.Equal("O | 1047.3500 | 1000.0000", Inv(888));
+    }
+
+    [Fact]
+    public async Task A_credit_after_someone_else_took_the_payment()
+    {
+        await App.SignIn("MGR1");
+        var other = await Another("CTR2");
+        await App.Open(Screen.CreditMemo, 888);
+        await other.Open(Screen.Payments, 1);
+        await other.SetInRow(Ui.Payments.Open, 0, "Pay", "1000");
+        await other.Press(Ui.Payments.Post);
+        await App.Set(Ui.Credit.Amount, "100");
+        await App.Set(Ui.Credit.Reason, "Goodwill");
+        await App.Press(Ui.Credit.Save);
+
+        if (IsNew) Assert.Equal(Changed, await App.Error());
+        Assert.Equal(Decided(PaidTwice, "P | 1047.3500 | 1100.0000", "O | 1047.3500 | 1000.0000"), Inv(888));
     }
 
     [Fact]
@@ -123,8 +192,11 @@ public class PaymentsAndCredits(AppFixture fx) : Scenario(fx)
         Db.Exec("UPDATE Customers SET StatusCd = 'H' WHERE CustomerID = 1");
         await App.SignIn("CTR1");
         await App.Open(Screen.Payments, 1);
+        const string decision = "Question 26: keep the hold, and show it on the payment page";
+        Assert.Equal(Decided(decision, false, true), (await App.PageText()).Contains("ON HOLD"));
         await App.SetInRow(Ui.Payments.Open, 0, "Pay", "1047.35");
         await App.Press(Ui.Payments.Post);
+        Assert.Equal(Decided(decision, false, true), (await App.PageText()).Contains("ON HOLD"));
         Assert.Equal("H", Db.Text("SELECT StatusCd FROM Customers WHERE CustomerID = 1"));
     }
 

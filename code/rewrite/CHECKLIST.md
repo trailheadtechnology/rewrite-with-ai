@@ -4,8 +4,9 @@ Tick each one when you're happy with it.
 
 ## Decide
 
-- [ ] Answer the questions in `QUESTIONS.md`. 1 to 23 affect money.
-- [ ] Read "What works differently, on purpose" in `README.md` and agree to the list.
+- [x] Answer the questions in `QUESTIONS.md`. Done on 2026-12-29.
+- [x] Agree to the first eight items in "What works differently, on purpose" in `README.md`. Done on 2026-12-29.
+- [ ] Read the rest of that list, which came from your answers.
 - [ ] Decide who can reach the app. Anyone who can open it can sign in with only an employee code (question 24).
 
 ## Try it yourself
@@ -38,6 +39,6 @@ None of this has been done or tested. I only ran the app on this machine.
 - [ ] Stop the old app and start the new one.
 - [ ] Open one rental, one invoice and one customer statement you know.
 
-**To go back:** stop the new app, turn its nightly job off, and start the old app and its job. Both use the same database and the new app doesn't change its structure, so nothing has to be converted. If your answers lead to changes in the database, check this again.
+**To go back:** stop the new app, turn its nightly job off, and start the old app and its job. Both use the same database and nothing has to be converted. The new app adds one stored procedure, which the old app doesn't use, and changes none of the existing ones.
 
 Signed off by: ______________________  Date: ______________

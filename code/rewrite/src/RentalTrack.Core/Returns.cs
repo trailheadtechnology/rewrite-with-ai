@@ -9,7 +9,7 @@ public static class LateFee
     public static decimal For(int daysLate, decimal dailyRate, decimal percent, int qty)
     {
         var charged = daysLate - FreeDays;
-        return charged <= 0 ? 0 : Round.HalfEven(charged * (dailyRate * percent) * qty);
+        return charged <= 0 ? 0 : Round.HalfUp(charged * (dailyRate * percent) * qty);
     }
 
     public static int DaysLate(DateTime due, DateTime returned) => (returned.Date - due.Date).Days;
@@ -27,7 +27,7 @@ public sealed class ReturnLine(OpenItem item)
     public decimal Fee { get; set; }
 }
 
-/// <summary>A return being filled in. What's out is read when it's opened, and isn't checked again.</summary>
+/// <summary>A return being filled in. What's out is read when it's opened, and checked again when it's saved.</summary>
 public sealed record ReturnForm(int RentalId, string RentalNo, string CustName, DateTime Start, DateTime Due, List<ReturnLine> Lines)
 {
     public string Date { get; set; } = "";
@@ -58,17 +58,25 @@ public sealed class ReturnService(Db db, SettingsService settings)
         form.TotalFee = fees.Values.Sum();
     }
 
-    /// <summary>Saves the return. True if everything on the rental is back.</summary>
+    /// <summary>Saves the return, unless someone else returned or extended it first (question 9). True if everything on the rental is back.</summary>
     public async Task<bool> Complete(ReturnForm form)
     {
         var date = await CheckDate(form);
         var lines = CheckLines(form);
         if (lines.Count == 0) throw new RuleException("Nothing checked.");
-        // One line at a time, because the stock trigger only handles one row
-        foreach (var (line, qty) in lines)
-            await db.Exec("usp_Return_Item", new { RentalItemID = line.Item.RentalItemId, Qty = qty, LateFee = Fee(form, line, qty, date) });
-        await db.Exec("usp_Return_Complete", new { RentalID = form.RentalId, ReturnDate = date });
-        return await db.One("usp_Rental_Get", new { RentalID = form.RentalId }, r => r.Str("StatusCd")) == "R";
+        return await db.Together(async () =>
+        {
+            await db.LockRental(form.RentalId);
+            var now = await Open(form.RentalId) ?? throw new ChangedException("Someone else already returned this rental.");
+            var stillOut = now.Lines.ToDictionary(l => l.Item.RentalItemId, l => l.Item.QtyOut);
+            if (now.Due != form.Due || lines.Any(l => stillOut.GetValueOrDefault(l.Line.Item.RentalItemId) != l.Line.Item.QtyOut))
+                throw new ChangedException("Someone else changed this rental. Check what's still out and try again.");
+            // One line at a time, because the stock trigger only handles one row
+            foreach (var (line, qty) in lines)
+                await db.Exec("usp_Return_Item", new { RentalItemID = line.Item.RentalItemId, Qty = qty, LateFee = Fee(form, line, qty, date) });
+            await db.Exec("usp_Return_Complete", new { RentalID = form.RentalId, ReturnDate = date });
+            return await db.One("usp_Rental_Get", new { RentalID = form.RentalId }, r => r.Str("StatusCd")) == "R";
+        });
     }
 
     public Task<List<ItemLateFee>> Fees(int rentalId) => db.Query("usp_LateFee_GetByRental", new { RentalID = rentalId },

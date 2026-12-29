@@ -16,10 +16,15 @@ public sealed class Database(string server)
 
     public string Server => server;
 
-    public void Rebuild(string rebuildCmd)
+    /// <param name="applyCmd">Adds the new app's own procedure. Null for the old app, which never sees it.</param>
+    public void Rebuild(string rebuildCmd, string? applyCmd)
     {
-        var (code, text) = Cmd.Run(rebuildCmd, server);
-        if (code != 0) throw new InvalidOperationException("rebuild.cmd failed: " + text);
+        foreach (var cmd in new[] { rebuildCmd, applyCmd })
+        {
+            if (cmd == null) continue;
+            var (code, text) = Cmd.Run(cmd, server);
+            if (code != 0) throw new InvalidOperationException($"{Path.GetFileName(cmd)} failed: {text}");
+        }
         Master($"BACKUP DATABASE RentalTrack TO DISK = '{BackupName}' WITH INIT, FORMAT, COPY_ONLY");
     }
 

@@ -37,6 +37,7 @@ public class NewRentals(AppFixture fx) : Scenario(fx)
         """);
 
     // Scissor Lift: $145 a day, $580 a week, which is 4 days.
+    // The second pair is the new app's price. Question 1: cap the extra days at one week's price.
     [Theory]
     [InlineData(1, "$145.00", "145.0000")]
     [InlineData(3, "$435.00", "435.0000")]
@@ -46,13 +47,16 @@ public class NewRentals(AppFixture fx) : Scenario(fx)
     [InlineData(7, "$580.00", "580.0000")]
     [InlineData(8, "$725.00", "725.0000")]
     [InlineData(11, "$1,160.00", "1160.0000")]
-    [InlineData(12, "$1,305.00", "1305.0000")] // more than two weeks
-    [InlineData(13, "$1,450.00", "1450.0000")]
+    [InlineData(12, "$1,305.00", "1305.0000", "$1,160.00", "1160.0000")] // was more than two weeks
+    [InlineData(13, "$1,450.00", "1450.0000", "$1,160.00", "1160.0000")]
     [InlineData(14, "$1,160.00", "1160.0000")]
     [InlineData(15, "$1,305.00", "1305.0000")]
-    [InlineData(90, "$7,830.00", "7830.0000")] // the longest allowed
-    public async Task Price_by_number_of_days(int days, string shown, string saved)
+    [InlineData(20, "$2,030.00", "2030.0000", "$1,740.00", "1740.0000")] // the same as 21
+    [InlineData(21, "$1,740.00", "1740.0000")]
+    [InlineData(90, "$7,830.00", "7830.0000", "$7,540.00", "7540.0000")] // the longest allowed
+    public async Task Price_by_number_of_days(int days, string shown, string saved, string? newShown = null, string? newSaved = null)
     {
+        (shown, saved) = Decided("Question 1: cap the extra days at one week's price", (shown, saved), (newShown ?? shown, newSaved ?? saved));
         var due = new DateTime(2026, 10, 19).AddDays(days).ToString("yyyy-MM-dd");
         await App.SignIn("CTR1");
         await Start(App, Pine, "2026-10-19", due);
@@ -160,10 +164,28 @@ public class NewRentals(AppFixture fx) : Scenario(fx)
         await Start(App, Pine, "2026-10-01", "2026-10-05");
         await Add(App, "Generator");
         await App.Press(Ui.Items.Next);
+        Assert.Equal(Decided("Question 28: warn when the start date isn't today, but allow it", false, true),
+            (await App.PageText()).Contains("Check the start date. 10/01/2026 isn't today."));
         await App.Press(Ui.Confirm.Create);
 
         Assert.Equal("R-2056 | 5 | 1 | 4 | 2026-10-01 | 2026-10-05 | O | null | null | 360.0000 | 2026-10-19", Newest());
         Assert.Equal("10/05/2026 14 days late", await App.Read(Ui.Rental.Due));
+    }
+
+    // Question 28: warn when the start date isn't today. The old app never warns.
+    [Theory]
+    [InlineData("2026-10-19", false)]
+    [InlineData("2026-10-18", true)]
+    [InlineData("2026-10-20", true)]
+    public async Task A_start_date_other_than_today_gets_a_warning(string start, bool newWarns)
+    {
+        await App.SignIn("CTR1");
+        await Start(App, Pine, start, "2026-10-22");
+        await Add(App, "Generator");
+        await App.Press(Ui.Items.Next);
+        Assert.Equal(Decided("Question 28: warn, don't block", false, newWarns), (await App.PageText()).Contains("Check the start date."));
+        await App.Press(Ui.Confirm.Create);
+        Assert.Equal("Rental created.", await App.Ok());
     }
 
     [Fact]

@@ -8,6 +8,12 @@ public sealed record CustomerRow(int Id, string No, string Name, string City, st
 public sealed record Customer(int Id, string No, string Name, string Address, string City, string State, string Zip, string Phone, string Email,
     decimal CreditLimit, decimal DiscountPct, bool TaxExempt, bool OnHold);
 
+/// <summary>What a customer owes and has out, against their limit.</summary>
+public sealed record Credit(decimal Used, decimal Limit, bool OnHold)
+{
+    public bool Covers(decimal more) => Used + more <= Limit;
+}
+
 public sealed record CustomerChoice(int Id, string Name);
 public sealed record Balance(decimal Owed, decimal PastDue);
 public sealed record Contact(int Id, string Name, string Phone, string Email, bool Primary);
@@ -51,24 +57,32 @@ public sealed class CustomerService(Db db)
         id, r.Str("CustNo"), r.Str("CustName"), r.Str("Addr1"), r.Str("City"), r.Str("State"), r.Str("Zip"), r.Str("Phone"), r.Str("Email"),
         r.Dec("CreditLimit"), r.Dec("DiscountPct"), r.Bool("TaxExempt"), r.Str("StatusCd") == "H"));
 
+    public async Task<Credit> Credit(int id) => (await db.One("usp_Rental_CheckCredit", new { CustomerID = id },
+        r => new Credit(r.Dec("Exposure"), r.Dec("CreditLimit"), r.Str("StatusCd") == "H")))!;
+
     /// <summary>Adds the customer if the id is 0. Gives back the id.</summary>
     public async Task<int> Save(CurrentUser user, int id, CustomerForm f)
     {
         if (!f.HasName) throw new RuleException("Enter a name.");
-        if (Typed.Number(f.Limit) is not { } limit || Typed.Number(f.Discount) is not { } discount)
+        var before = id == 0 ? null : await Get(id);
+        // Question 12: only managers change the limit and tax exempt. For others they stay what they were, or start at the usual ones.
+        var (limitText, exempt) = user.IsManager ? (f.Limit, f.TaxExempt)
+            : before != null ? (Fmt.Exact(before.CreditLimit), before.TaxExempt) : (new CustomerForm().Limit, false);
+        if (Typed.Number(limitText) is not { } limit || Typed.Number(f.Discount) is not { } discount)
             throw new RuleException("Credit limit and discount must be numbers.");
+        if (limit < 0) throw new RuleException("Credit limit can't be negative.");
         if (discount is < 0 or > MaxDiscount) throw new RuleException("Discount can't be more than 25%.");
-        // Also when a manager set it and nothing else about it changed.
-        if (discount > MaxCounterDiscount && !user.IsManager) throw new RuleException("Discounts over 10% need a manager.");
+        // Question 27: not when a manager already gave it and it isn't being changed.
+        if (discount > MaxCounterDiscount && discount != before?.DiscountPct && !user.IsManager) throw new RuleException("Discounts over 10% need a manager.");
         var (name, state) = (f.Name.Trim(), f.State.ToUpperInvariant());
         if (id == 0)
             return Convert.ToInt32(await db.Scalar("usp_Customer_Insert", new
             {
-                CustName = name, Addr1 = f.Address, f.City, State = state, f.Zip, f.Phone, f.Email, CreditLimit = limit, f.TaxExempt, DiscountPct = discount
+                CustName = name, Addr1 = f.Address, f.City, State = state, f.Zip, f.Phone, f.Email, CreditLimit = limit, TaxExempt = exempt, DiscountPct = discount
             }));
         await db.Exec("usp_Customer_Update", new
         {
-            CustomerID = id, CustName = name, Addr1 = f.Address, f.City, State = state, f.Zip, f.Phone, f.Email, CreditLimit = limit, f.TaxExempt, DiscountPct = discount
+            CustomerID = id, CustName = name, Addr1 = f.Address, f.City, State = state, f.Zip, f.Phone, f.Email, CreditLimit = limit, TaxExempt = exempt, DiscountPct = discount
         });
         return id;
     }

@@ -59,5 +59,16 @@
         }
     }
 
-    private async Task Create() => Go($"/invoices/{await Invoices.Create(User, _draft!)}");
+    private async Task Create()
+    {
+        try
+        {
+            Go($"/invoices/{await Invoices.Create(User, _draft!)}");
+        }
+        catch (ChangedException)
+        {
+            _draft = await Invoices.Draft(_draft!.RentalId);
+            throw;
+        }
+    }
 }

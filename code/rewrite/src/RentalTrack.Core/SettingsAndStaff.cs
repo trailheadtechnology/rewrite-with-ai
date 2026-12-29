@@ -30,8 +30,12 @@ public sealed class SettingsService(Db db)
         value = value.Trim();
         if (key == "BusinessDate")
             value = Fmt.DateBox(Typed.Date(value) ?? throw new RuleException("Not a valid date."));
-        else if (key != "CompanyName" && Typed.Number(value) == null)
-            throw new RuleException("Must be a number.");
+        else if (key != "CompanyName")
+        {
+            // The rest are numbers of days (question 19)
+            if (Typed.Number(value) == null) throw new RuleException("Must be a number.");
+            if (Typed.Whole(value) is not >= 0) throw new RuleException("Must be a whole number, zero or more.");
+        }
         await db.Exec("usp_Setting_Save", new { SettingKey = key, SettingValue = value });
     }
 

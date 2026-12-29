@@ -1,8 +1,5 @@
 namespace RentalTrack.Core;
 
-/// <summary>What a customer owes and has out, against their limit.</summary>
-public sealed record Credit(decimal Used, decimal Limit, bool OnHold);
-
 public sealed record EquipmentChoice(int Id, string Descr, decimal Daily, int OnHand);
 
 public sealed class CartItem(int equipmentId, string descr, decimal daily, decimal weekly)
@@ -27,7 +24,7 @@ public sealed class RentalCart
     public string Notes { get; set; } = "";
     public List<CartItem> Items { get; } = [];
 
-    public int Days => (Due.Date - Start.Date).Days;
+    public int Days => RentalPrice.Days(Start, Due);
     public decimal Amount(CartItem item) => RentalPrice.For(Days, item.Daily, item.Weekly, item.Qty);
     public decimal Total => Items.Sum(Amount);
 }
@@ -45,8 +42,9 @@ public sealed class NewRentalForm
 
 public sealed class NewRentalService(Db db, SettingsService settings, CustomerService customers)
 {
-    public async Task<Credit> Credit(int customerId) => (await db.One("usp_Rental_CheckCredit", new { CustomerID = customerId },
-        r => new Credit(r.Dec("Exposure"), r.Dec("CreditLimit"), r.Str("StatusCd") == "H")))!;
+    /// <summary>Question 28: any start date is allowed, but one that isn't today gets a warning. Empty if there's nothing to say.</summary>
+    public async Task<string> StartWarning(RentalCart cart) =>
+        cart.Start.Date == await settings.Today() ? "" : $"Check the start date. {Fmt.Date(cart.Start)} isn't today.";
 
     /// <summary>Checks the customer and dates. Keeps the equipment already picked, unless the branch changed.</summary>
     public async Task<RentalCart> Begin(CurrentUser user, NewRentalForm form, RentalCart? cart)
@@ -56,7 +54,7 @@ public sealed class NewRentalService(Db db, SettingsService settings, CustomerSe
         if (due <= start) throw new RuleException("Due date must be after start date.");
         // Managers too. Only an extension lets a manager go past it.
         var max = await settings.MaxRentalDays();
-        if ((due.Date - start.Date).Days > max) throw new RuleException($"Rental is longer than the maximum of {max} days.");
+        if (RentalPrice.Days(start, due) > max) throw new RuleException($"Rental is longer than the maximum of {max} days.");
         var customer = await customers.Get(form.CustomerId) ?? throw new RuleException("Select a customer.");
         if (customer.OnHold && !user.IsManager) throw new RuleException("Customer is on hold. A manager has to write this rental.");
 
@@ -89,8 +87,7 @@ public sealed class NewRentalService(Db db, SettingsService settings, CustomerSe
     /// <summary>Checks credit and stock again, then saves. Gives back the new rental's id.</summary>
     public async Task<int> Create(CurrentUser user, RentalCart cart)
     {
-        var credit = await Credit(cart.CustomerId);
-        if (credit.Used + cart.Total > credit.Limit && !user.IsManager)
+        if (!user.IsManager && !(await customers.Credit(cart.CustomerId)).Covers(cart.Total))
             throw new RuleException("This rental puts the customer over their credit limit. A manager has to write it.");
         foreach (var i in cart.Items)
             if (i.Qty > await Available(i.EquipmentId, cart.BranchId)) throw new RuleException($"{i.Descr} is no longer available.");

@@ -79,6 +79,46 @@ public class EquipmentAndStock(AppFixture fx) : Scenario(fx)
         Assert.Equal("25", Db.Text("SELECT COUNT(*) FROM Equipment"));
     }
 
+    // AL-100 is the Scissor Lift. The old app saves it twice.
+    [Theory]
+    [InlineData(0, "AL-100")]
+    [InlineData(0, " al-100 ")]
+    [InlineData(2, "AL-100")]
+    public async Task Two_pieces_of_equipment_with_the_same_code(int id, string code)
+    {
+        Db.Exec("UPDATE Equipment SET IsActive = 0 WHERE EquipmentID = 1"); // inactive ones count too
+        await App.SignIn("MGR1");
+        await App.Open(Screen.Equipment, id);
+        await App.Set(Ui.Equipment.Code, code);
+        await App.Set(Ui.Equipment.Descr, "Copy");
+        await App.Set(Ui.Equipment.Replacement, "100");
+        await App.Press(Ui.Equipment.Save);
+        const string decision = "Question 29: refuse a code that's already used";
+        Assert.Equal(Decided(decision, "", "That code is already used."), await App.Error());
+        Assert.Equal(Decided(decision, "2", "1"), Db.Text("SELECT COUNT(*) FROM Equipment WHERE EquipCode = 'AL-100'"));
+    }
+
+    [Theory]
+    [InlineData("Daily", "-1", "145.0000 | 580.0000 | 0.0500")]
+    [InlineData("Weekly", "-1", "145.0000 | 580.0000 | 0.0500")]
+    [InlineData("Late Fee %", "-1", "145.0000 | 580.0000 | 0.0500")]
+    [InlineData("Late Fee %", "0", null)]
+    public async Task Negative_category_rates(string box, string value, string? newKeeps)
+    {
+        const string sql = "SELECT DefDailyRate, DefWeeklyRate, LateFeePct FROM EquipmentCategories WHERE CategoryID = 1";
+        Assert.Equal("145.0000 | 580.0000 | 0.0500", Db.Text(sql));
+        await App.SignIn("MGR1");
+        await App.Open(Screen.Categories);
+        await App.PressInRow(Ui.Categories.List, 0, "Edit");
+        await App.SetInRow(Ui.Categories.List, 0, box, value);
+        await App.PressInRow(Ui.Categories.List, 0, "Update");
+        const string decision = "Question 19: refuse negative numbers";
+        var refused = Decided(decision, false, newKeeps != null);
+        Assert.Equal(refused ? "Rates and late fee can't be negative." : "", await App.Error());
+        if (refused) Assert.Equal(newKeeps, Db.Text(sql));
+        else Assert.NotEqual("145.0000 | 580.0000 | 0.0500", Db.Text(sql));
+    }
+
     [Fact]
     public async Task Editing_equipment()
     {

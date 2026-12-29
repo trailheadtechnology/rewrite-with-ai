@@ -47,6 +47,11 @@ public sealed class EquipmentService(Db db, SettingsService settings)
         if (code == "" || descr == "") throw new RuleException("Code and description are required.");
         if (Typed.Number(f.Daily) is not { } daily || Typed.Number(f.Weekly) is not { } weekly || Typed.Number(f.Replacement) is not { } replacement)
             throw new RuleException("Rates and replacement value must be numbers.");
+        if (daily < 0 || weekly < 0 || replacement < 0) throw new RuleException("Rates and replacement value can't be negative.");
+        // Question 29. Inactive equipment counts too. Equipment that already shares a code can still be saved with it.
+        if (!string.Equals(code, id == 0 ? null : (await Get(id))?.Code, StringComparison.OrdinalIgnoreCase)
+            && Convert.ToInt32(await db.ScalarSql("SELECT COUNT(*) FROM Equipment WHERE EquipCode = @code AND EquipmentID <> @id", new { code, id })) > 0)
+            throw new RuleException("That code is already used.");
         if (id != 0)
         {
             await db.Exec("usp_Equip_Update", new
@@ -109,7 +114,9 @@ public sealed class CategoryService(Db db)
     }
 
     private static (decimal Daily, decimal Weekly, decimal LateFee)? Rates(string daily, string weekly, string lateFee) =>
-        Typed.Number(daily) is { } d && Typed.Number(weekly) is { } w && Typed.Number(lateFee) is { } l ? (d, w, l / 100) : null;
+        Typed.Number(daily) is not { } d || Typed.Number(weekly) is not { } w || Typed.Number(lateFee) is not { } l ? null
+        : d < 0 || w < 0 || l < 0 ? throw new RuleException("Rates and late fee can't be negative.")
+        : (d, w, l / 100);
 
     private Task Save(int id, string name, (decimal Daily, decimal Weekly, decimal LateFee) r) => db.Exec("usp_Category_Save", new
     {

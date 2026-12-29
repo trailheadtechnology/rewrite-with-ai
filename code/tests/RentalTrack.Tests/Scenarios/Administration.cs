@@ -16,6 +16,8 @@ public class Administration(AppFixture fx) : Scenario(fx)
 
     private string Setting(string key) => Db.Text($"SELECT SettingValue FROM AppSettings WHERE SettingKey = '{key}'");
 
+    private const string WholeDays = "Must be a whole number, zero or more.";
+
     [Theory]
     [InlineData("BusinessDate", "11/2/2026", "Saved.", "2026-11-02")]
     [InlineData("BusinessDate", "2026-02-30", "Not a valid date.", "2026-10-19")]
@@ -23,10 +25,15 @@ public class Administration(AppFixture fx) : Scenario(fx)
     [InlineData("TermsDays", "net 45", "Must be a number.", "30")]
     [InlineData("TermsDays", "", "Must be a number.", "30")]
     [InlineData("HoldAfterDays", "60", "Saved.", "60")]
-    [InlineData("MaxRentalDays", "-1", "Saved.", "-1")]
+    // Question 19: refuse negative numbers, and only whole numbers for days
+    [InlineData("MaxRentalDays", "-1", "Saved.", "-1", WholeDays, "90")]
+    [InlineData("HoldAfterDays", "-1", "Saved.", "-1", WholeDays, "90")]
+    [InlineData("TermsDays", "30.5", "Saved.", "30.5", WholeDays, "30")]
+    [InlineData("TermsDays", "0", "Saved.", "0")]
     [InlineData("CompanyName", "New Name", "Saved.", "New Name")]
-    public async Task Changing_settings(string key, string value, string message, string saved)
+    public async Task Changing_settings(string key, string value, string message, string saved, string? newMessage = null, string? newSaved = null)
     {
+        (message, saved) = Decided("Question 19: refuse negative numbers, and only whole numbers for days", (message, saved), (newMessage ?? message, newSaved ?? saved));
         await App.SignIn("ADMIN");
         await Edit(key, value);
         Assert.Equal(message, await App.Ok());

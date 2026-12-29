@@ -1,6 +1,6 @@
 # Questions for the review
 
-The new app does what the old app does for all of these, unless the question says otherwise. File names are in `code/legacy/RentalTrack.Web` unless they start with `Database/`. Questions about money come first.
+All of these are decided. The question, example and suggestion are as they were before the review, and the decision is the last line of each. Where the decision is to keep something, the new app does what the old app does. File names are in `code/legacy/RentalTrack.Web` unless they start with `Database/`. Questions about money come first.
 
 ## Money
 
@@ -10,6 +10,7 @@ Extra days after a full week aren't capped at the week price, so rentals of 12 o
 - **Where:** `RentalConfirm.aspx.vb:12-19`, `RentalNewItems.aspx.vb:29-44`, `Database/03_procs_rentals.sql:127-148`
 - **Suggestion:** cap the extra days at one week's price. 13 days would be $1,160.00. The extension price is worked out in a stored procedure, so that has to change too.
 - **Tests that would change:** `NewRentals.Price_by_number_of_days` (12 and 13 days), `RentalChanges.Extension_price_by_number_of_days` (13 days), `RentalChanges.Extending_prices_the_whole_rental_again`
+- **Decision (2026-12-29):** it's a bug, fix it. The extra days are capped at one week's price, for new rentals and extensions. 13 days for the Scissor Lift is now $1,160.00. Approved as the only database change: `code/rewrite/database/usp_Rental_CalcAmount_Capped.sql`. It also lowers other prices with 5 or 6 extra days, such as 90 days from $7,830.00 to $7,540.00, and `RentalChanges.Only_a_manager_can_extend_past_the_longest_rental` changed too.
 
 ### 2. Is the late fee meant to be the only charge for late days?
 A late rental pays 5% or 10% of the daily rate for each late day after the first. The late days aren't charged as rental days.
@@ -17,6 +18,7 @@ A late rental pays 5% or 10% of the daily rate for each late day after the first
 - **Where:** `RentalReturn.aspx.vb:28-35`, `Database/06_procs_returns.sql:22-33`
 - **Suggestion:** confirm it's intended. It's much cheaper for a customer to return late than to extend.
 - **Tests that would change:** `Returns.Late_fee_starts_on_the_second_day_late`, `Returns.Late_fee_uses_the_categorys_percent`, and the invoice tests with late fees
+- **Decision (2026-12-29):** keep. It's intended. The late fee is the only charge for late days.
 
 ### 3. Should extending an overdue rental remove its late fee, and skip the credit and hold checks?
 An overdue rental can be extended by anyone. The late days are then charged as normal rental days, with no late fee. Credit limit and hold aren't checked.
@@ -24,6 +26,7 @@ An overdue rental can be extended by anyone. The late days are then charged as n
 - **Where:** `RentalExtend.aspx.vb:16-33`
 - **Suggestion:** use the same hold and credit checks as a new rental, with managers allowed past them.
 - **Tests that would change:** `RentalChanges.Extending_ignores_the_credit_limit_and_a_hold`
+- **Decision (2026-12-29):** use the suggestion. Same hold and credit checks as a new rental, and managers can go past them.
 
 ### 4. After part of a rental is back, should extending charge for the part that's back?
 An extension prices the full quantity again up to the new date, including items already returned.
@@ -31,6 +34,7 @@ An extension prices the full quantity again up to the new date, including items 
 - **Where:** `Database/03_procs_rentals.sql:127-159`
 - **Suggestion:** charge returned items only up to the old due date. This needs a stored procedure change.
 - **Tests that would change:** `RentalChanges.Extending_after_a_part_return_charges_for_everything`
+- **Decision (2026-12-29):** keep for now. On the list for after the switch.
 
 ### 5. Should half cents in late fees go up, like everywhere else?
 Late fees round an exact half cent to the even cent. Discounts, tax and damage round it up.
@@ -38,6 +42,7 @@ Late fees round an exact half cent to the even cent. Discounts, tax and damage r
 - **Where:** `RentalReturn.aspx.vb:34`, `rptOverdue.aspx.vb:30`
 - **Suggestion:** round up, to match the rest.
 - **Tests that would change:** `Returns.Late_fee_with_a_half_cent_goes_to_the_even_cent` (10/19), `ReportsAndLists.Overdue_estimates_the_late_fee`
+- **Decision (2026-12-29):** use the suggestion. Half cents go up.
 
 ### 6. Should damage be taxed?
 Tax is charged on rental and late fees, but not on damage.
@@ -45,6 +50,7 @@ Tax is charged on rental and late fees, but not on damage.
 - **Where:** `Database/07_procs_billing.sql:101`, `InvoiceCreate.aspx.vb:53`
 - **Suggestion:** ask your accountant. It can differ by state.
 - **Tests that would change:** `Invoices.Damage_is_billed_but_not_taxed`
+- **Decision (2026-12-29):** keep. Damage isn't taxed.
 
 ### 7. Is the limit on damage charges right, and should staff be told about it?
 A charge is lowered to the replacement value of one unit without a message, and Calculate shows the higher amount. The limit is for each charge, so two charges can add up to more than the item is worth.
@@ -52,6 +58,7 @@ A charge is lowered to the replacement value of one unit without a message, and 
 - **Where:** `Database/06_procs_returns.sql:62-74`, `DamageCharge.aspx.vb:41-46`
 - **Suggestion:** show the lowered amount in Calculate, and limit the total for each item.
 - **Tests that would change:** `DamageCharges.Charge_stops_at_the_replacement_value_but_the_calculated_amount_does_not_show_that`, `DamageCharges.The_replacement_value_limit_is_for_each_charge_not_for_the_rental`
+- **Decision (2026-12-29):** use the suggestion. Calculate shows the lowered amount, and the limit is for all charges on an item together.
 
 ### 8. Should the app stop the same invoice being paid twice?
 The balance is read when the page opens and isn't checked again. Two people posting at the same time both succeed.
@@ -59,6 +66,7 @@ The balance is read when the page opens and isn't checked again. Two people post
 - **Where:** `PaymentEntry.aspx.vb:21,44-45`, and the same for credits in `CreditMemo.aspx.vb:11,17`
 - **Suggestion:** check the balance again when saving and refuse the second one.
 - **Tests that would change:** `PaymentsAndCredits.Two_people_can_both_take_the_full_payment`
+- **Decision (2026-12-29):** use the suggestion. If the balance changed since the page opened, the payment or credit is refused and the new balance is shown.
 
 ### 9. Should the app stop the same rental being returned twice?
 What's out is read when the page opens and isn't checked again.
@@ -66,6 +74,7 @@ What's out is read when the page opens and isn't checked again.
 - **Where:** `RentalReturn.aspx.vb:17,72,84-90`, `Database/06_procs_returns.sql:15-21`
 - **Suggestion:** check again when saving and refuse the second one.
 - **Tests that would change:** `Returns.Two_people_returning_the_same_rental_at_once_both_count`
+- **Decision (2026-12-29):** use the suggestion. If what's out or the due date changed since the page opened, the return is refused.
 
 ### 10. Should an invoice pick up charges added after its preview was opened?
 The invoice is made from the preview. Damage added in the meantime is left off.
@@ -73,6 +82,7 @@ The invoice is made from the preview. Damage added in the meantime is left off.
 - **Where:** `InvoiceCreate.aspx.vb:47,71,80-82`
 - **Suggestion:** if anything changed, show the new preview and ask the person to click Create again.
 - **Tests that would change:** `Invoices.Damage_added_after_the_preview_is_left_off_the_invoice`
+- **Decision (2026-12-29):** use the suggestion. The new preview is shown, and the person clicks Create Invoice again.
 
 ### 11. Should amounts be limited to whole cents?
 Payments, credits and repair costs accept fractions of a cent.
@@ -80,6 +90,7 @@ Payments, credits and repair costs accept fractions of a cent.
 - **Where:** `PaymentEntry.aspx.vb:59`, `CreditMemo.aspx.vb:25`, `DamageCharge.aspx.vb:52`
 - **Suggestion:** refuse more than two decimals.
 - **Tests that would change:** `PaymentsAndCredits.A_payment_up_to_the_balance_is_taken` (10.005)
+- **Decision (2026-12-29):** use the suggestion. Payments, credits and repair costs with more than two decimals are refused.
 
 ### 12. Should counter staff be able to change credit limits and the tax-exempt box?
 Counter staff can't go over a credit limit, but they can raise the limit and then write the rental. They can also make a customer tax exempt.
@@ -87,6 +98,7 @@ Counter staff can't go over a credit limit, but they can raise the limit and the
 - **Where:** `CustomerEdit.aspx.vb:59-81`
 - **Suggestion:** managers only for both.
 - **Tests that would change:** `CustomerRecords.Counter_staff_can_change_the_credit_limit_to_any_number`, `CustomerRecords.Adding_a_customer`
+- **Decision (2026-12-29):** use the suggestion. Only managers can change the credit limit and the tax-exempt box.
 
 ### 13. Should anyone be able to cancel an overdue rental, or delete damage charges?
 Cancelling sets the rental to $0.00. Anyone can do it as long as nothing is back, even when the rental is overdue. Anyone can also delete a damage charge.
@@ -94,6 +106,7 @@ Cancelling sets the rental to $0.00. Anyone can do it as long as nothing is back
 - **Where:** `RentalView.aspx.vb:83-92`, `DamageCharge.aspx.vb:61-64`
 - **Suggestion:** managers only once the rental has started.
 - **Tests that would change:** `RentalChanges.Buttons_depend_on_the_status`, `RentalChanges.Cancelling_puts_stock_back_and_clears_the_amount`
+- **Decision (2026-12-29):** use the suggestion. Once a rental has started, only managers can cancel it or delete its damage charges.
 
 ### 14. What should happen to damage on a cancelled rental?
 The damage charge stays on the rental, but a cancelled rental can't be invoiced, so it's never billed.
@@ -101,6 +114,7 @@ The damage charge stays on the rental, but a cancelled rental can't be invoiced,
 - **Where:** `Database/03_procs_rentals.sql:167-183`, `RentalView.aspx.vb:55-61`
 - **Suggestion:** don't allow cancelling a rental that has damage.
 - **Tests that would change:** `DamageCharges.Cancelling_a_rental_keeps_its_damage_charge`
+- **Decision (2026-12-29):** use the suggestion. A rental with damage can't be cancelled.
 
 ### 15. Should an early return cost less?
 The price stays the same however early the equipment comes back.
@@ -108,6 +122,7 @@ The price stays the same however early the equipment comes back.
 - **Where:** `Database/06_procs_returns.sql:22-33`
 - **Suggestion:** confirm it's intended.
 - **Tests that would change:** `Returns.Returning_on_time_has_no_late_fees`, `Returns.Late_fee_starts_on_the_second_day_late` (10/7 and 10/13)
+- **Decision (2026-12-29):** keep. It's intended. An early return costs the same.
 
 ### 16. Should a rental keep the late fee percent it started with?
 The rates are fixed when the rental is written, but the late fee percent is always the category's percent today.
@@ -115,6 +130,7 @@ The rates are fixed when the rental is written, but the late fee percent is alwa
 - **Where:** `Database/06_procs_returns.sql:7-13`
 - **Suggestion:** keep it, or save the percent on the rental. That needs a new column.
 - **Tests that would change:** `Returns.Late_fee_uses_the_categorys_percent_today_and_the_rentals_own_daily_rate`
+- **Decision (2026-12-29):** keep.
 
 ### 17. Should credit used include tax and discount on rentals that aren't invoiced yet?
 Open invoices count with tax and discount. Rentals not invoiced yet count without them.
@@ -122,6 +138,7 @@ Open invoices count with tax and discount. Rentals not invoiced yet count withou
 - **Where:** `Database/03_procs_rentals.sql:117-126`
 - **Suggestion:** keep it. The difference is small.
 - **Tests that would change:** `NewRentals.Credit_used_is_open_invoices_plus_rentals_not_invoiced_yet`
+- **Decision (2026-12-29):** keep.
 
 ### 18. Should a reversed payment leave a record?
 Reversing a payment deletes it. Nothing shows who reversed it or that it existed.
@@ -129,6 +146,7 @@ Reversing a payment deletes it. Nothing shows who reversed it or that it existed
 - **Where:** `InvoiceView.aspx.vb:68-71`, `Database/07_procs_billing.sql:172-180`
 - **Suggestion:** record a negative payment with the date and the person. That needs a stored procedure change.
 - **Tests that would change:** `PaymentsAndCredits.A_manager_can_reverse_a_payment_which_deletes_it`
+- **Decision (2026-12-29):** keep for now. On the list for after the switch.
 
 ### 19. Should rates, limits and settings refuse numbers that don't make sense?
 Negative rates and limits are accepted. So are decimals in settings that need whole days.
@@ -136,6 +154,7 @@ Negative rates and limits are accepted. So are decimals in settings that need wh
 - **Where:** `Settings.aspx.vb:24-42`, `EquipmentEdit.aspx.vb:49-52`, `Categories.aspx.vb:30-34`, `CustomerEdit.aspx.vb:60-63`
 - **Suggestion:** refuse negative numbers, and need whole numbers for days.
 - **Tests that would change:** `Administration.Changing_settings` (-1), `CustomerRecords.Counter_staff_can_change_the_credit_limit_to_any_number` (-100)
+- **Decision (2026-12-29):** use the suggestion. Negative rates, limits and settings are refused, and settings for days need whole numbers.
 
 ### 20. Should a void invoice say so when it's printed?
 A void invoice prints like any other, with an amount due.
@@ -143,6 +162,7 @@ A void invoice prints like any other, with an amount due.
 - **Where:** `InvoicePrint.aspx:14-30`
 - **Suggestion:** print VOID at the top.
 - **Tests that would change:** `Invoices.A_void_invoice_still_prints_like_any_other`
+- **Decision (2026-12-29):** use the suggestion. A void invoice prints VOID at the top.
 
 ### 21. Should an invoice show the discount percent it was made with?
 The amount is right, but the label shows the customer's percent today.
@@ -150,6 +170,7 @@ The amount is right, but the label shows the customer's percent today.
 - **Where:** `InvoiceView.aspx.vb:27`
 - **Suggestion:** work the percent out from the amounts on the invoice.
 - **Tests that would change:** `Invoices.The_discount_label_shows_the_customers_percent_today`
+- **Decision (2026-12-29):** use the suggestion. The percent comes from the amounts on the invoice.
 
 ### 22. Should Aging for a past date use the balances from that date?
 It uses today's balances and only moves them between the columns.
@@ -157,6 +178,7 @@ It uses today's balances and only moves them between the columns.
 - **Where:** `Database/08_procs_reports_admin.sql:41-55`
 - **Suggestion:** if anyone uses past dates, work out the real balance. That needs a stored procedure change.
 - **Tests that would change:** `ReportsAndLists.Aging_columns`
+- **Decision (2026-12-29):** keep. Nobody uses Aging for past dates.
 
 ### 23. Should Rentals Out show only the amount for what's still out?
 After a part return it shows the smaller quantity with the full amount.
@@ -164,6 +186,7 @@ After a part return it shows the smaller quantity with the full amount.
 - **Where:** `rptRentalsOut.aspx.vb:15-20`
 - **Suggestion:** keep it, since the customer still owes the full amount.
 - **Tests that would change:** `ReportsAndLists.Rentals_out_shows_the_full_amount_after_a_part_return`
+- **Decision (2026-12-29):** keep.
 
 ## Everything else
 
@@ -173,6 +196,7 @@ There's no password. Anyone who knows a code can sign in as that person, includi
 - **Where:** `Login.aspx.vb:5-9`
 - **Suggestion:** add a PIN or use each person's Windows account. Either one needs a database change.
 - **Tests that would change:** `Access.Signing_in_shows_who_you_are_and_your_menu`, and the sign-in step all tests share
+- **Decision (2026-12-29):** keep for now. On the list for after the switch.
 
 ### 25. I kept rentals in separate browser tabs apart. Is that right?
 The old app remembers one rental for each user. With two rentals open in two tabs, a button in the first tab acts on the one opened last. The new app uses the rental shown on the page.
@@ -180,6 +204,7 @@ The old app remembers one rental for each user. With two rentals open in two tab
 - **Where:** `RentalView.aspx.vb:5`, and rule A13 in RULES.md
 - **Suggestion:** keep the new way.
 - **Tests that would change:** none. No test covers the old way, because the new app differs on purpose.
+- **Decision (2026-12-29):** use the suggestion. Tabs stay apart.
 
 ### 26. Should paying what's owed take a customer off hold?
 The nightly job puts late customers on hold, but only a manager takes them off.
@@ -187,6 +212,7 @@ The nightly job puts late customers on hold, but only a manager takes them off.
 - **Where:** `Database/07_procs_billing.sql:153-159`, `Database/09_procs_jobs.sql:11-21`
 - **Suggestion:** keep it, and show the hold on the payment page.
 - **Tests that would change:** `PaymentsAndCredits.Paying_does_not_take_a_customer_off_hold`
+- **Decision (2026-12-29):** use the suggestion. Paying doesn't release the hold, and the payment page shows it.
 
 ### 27. Should counter staff be able to edit customers who have more than 10% discount?
 The discount is checked on every save, so counter staff can't even change a phone number.
@@ -194,6 +220,7 @@ The discount is checked on every save, so counter staff can't even change a phon
 - **Where:** `CustomerEdit.aspx.vb:68-71`
 - **Suggestion:** check it only when the discount is changed.
 - **Tests that would change:** `CustomerRecords.Counter_staff_cannot_save_a_customer_who_already_has_a_bigger_discount`
+- **Decision (2026-12-29):** use the suggestion. The discount is only checked when it's changed.
 
 ### 28. Should there be a limit on the start date?
 A rental can start in the past or far in the future. Stock leaves on the day it's written either way.
@@ -201,6 +228,7 @@ A rental can start in the past or far in the future. Stock leaves on the day it'
 - **Where:** `RentalNew.aspx.vb:52-63`
 - **Suggestion:** warn when the start isn't today, and don't block it.
 - **Tests that would change:** `NewRentals.The_start_date_can_be_in_the_past`
+- **Decision (2026-12-29):** use the suggestion. A warning shows on the confirm page, and the rental can still be created.
 
 ### 29. Should two pieces of equipment be allowed the same code?
 Nothing stops it.
@@ -208,6 +236,7 @@ Nothing stops it.
 - **Where:** `EquipmentEdit.aspx.vb:45-52`, `Database/01_tables.sql:56`
 - **Suggestion:** refuse a code that's already used.
 - **Tests that would change:** none
+- **Decision (2026-12-29):** use the suggestion. A code that's already used is refused. New test: `EquipmentAndStock.Two_pieces_of_equipment_with_the_same_code`.
 
 ### 30. Should equipment that's already back be stuck until the whole rental is closed?
 Equipment can't be deactivated while it's on any open rental, even if that item is back.
@@ -215,3 +244,4 @@ Equipment can't be deactivated while it's on any open rental, even if that item 
 - **Where:** `Database/05_procs_equipment.sql:50-62`
 - **Suggestion:** look only at items still out. This needs a stored procedure change.
 - **Tests that would change:** none
+- **Decision (2026-12-29):** keep for now. On the list for after the switch.

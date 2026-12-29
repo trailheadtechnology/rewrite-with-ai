@@ -15,8 +15,11 @@ public sealed record InvoiceTotals(decimal Rental, decimal Discount, decimal Lat
 
 public sealed record ReadyRental(int Id, string RentalNo, string CustName, DateTime? Returned, decimal Charges);
 public sealed record DraftLine(string Type, string Descr, int Qty, decimal Amount);
-/// <summary>An invoice before it's created. Creating it uses these lines, even if charges changed since.</summary>
-public sealed record InvoiceDraft(int RentalId, string RentalNo, string CustName, List<DraftLine> Lines, InvoiceTotals Totals);
+/// <summary>An invoice before it's created.</summary>
+public sealed record InvoiceDraft(int RentalId, string RentalNo, string CustName, List<DraftLine> Lines, InvoiceTotals Totals)
+{
+    public bool SameAs(InvoiceDraft other) => Totals == other.Totals && Lines.SequenceEqual(other.Lines);
+}
 
 public sealed record InvoiceRow(int Id, string InvoiceNo, string CustName, string RentalNo, DateTime Date, decimal Total, decimal Balance, string StatusCd);
 public sealed record InvoiceLine(int Num, string Descr, int Qty, decimal Amount);
@@ -26,9 +29,11 @@ public sealed record BillTo(string Branch, string BranchAddress, string BranchCi
     string CustName, string Address, string City, string State, string Zip);
 
 public sealed record Invoice(int Id, string InvoiceNo, int CustomerId, string CustName, int RentalId, string RentalNo, DateTime Date, DateTime Due, string StatusCd,
-    decimal DiscountPct, decimal Rental, decimal Discount, decimal Late, decimal Damage, decimal Tax, decimal Total, decimal Paid, string Po)
+    decimal Rental, decimal Discount, decimal Late, decimal Damage, decimal Tax, decimal Total, decimal Paid, string Po)
 {
     public decimal Balance => Total - Paid;
+    /// <summary>The percent it was made with (question 21). The database only keeps the amounts.</summary>
+    public decimal DiscountPct => Rental == 0 ? 0 : Discount / Rental * 100;
     public bool IsOpen => StatusCd == "O";
     public string Status => StatusCd switch { "O" => "Open", "P" => "Paid", _ => "Void" };
     public bool CanCredit(CurrentUser user) => IsOpen && user.IsManager;
@@ -65,16 +70,19 @@ public sealed class InvoiceService(Db db, RentalService rentals, DamageService d
         return new(rentalId, rental.RentalNo, rental.CustName, lines, InvoiceTotals.For(Sum("R"), Sum("L"), Sum("D"), rental.DiscountPct, rate));
     }
 
-    /// <summary>Gives back the new invoice's id.</summary>
-    public async Task<int> Create(CurrentUser user, InvoiceDraft draft)
+    /// <summary>Gives back the new invoice's id. If charges changed since the preview, the user has to see them first (question 10).</summary>
+    public Task<int> Create(CurrentUser user, InvoiceDraft draft) => db.Together(async () =>
     {
+        await db.LockRental(draft.RentalId);
         if ((await rentals.Get(draft.RentalId))?.IsReturned != true) throw new RuleException("This rental has already been invoiced.");
+        if (!draft.SameAs((await Draft(draft.RentalId))!))
+            throw new ChangedException("The charges have changed. Check them, then click Create Invoice again.");
         var id = Convert.ToInt32(await db.Scalar("usp_Invoice_Create", new { RentalID = draft.RentalId, EmpID = user.EmpId }));
         foreach (var l in draft.Lines)
             await db.Exec("usp_InvoiceLine_Insert", new { InvoiceID = id, LineType = l.Type, l.Descr, l.Qty, Amt = l.Amount });
         await db.Exec("usp_Invoice_CalcTotals", new { InvoiceID = id });
         return id;
-    }
+    });
 
     /// <summary>The newest 200 that match.</summary>
     public Task<List<InvoiceRow>> List(string search) => db.Query("usp_Invoice_GetList", new { Search = search.Trim().OrNull() }, r => new InvoiceRow(
@@ -89,7 +97,7 @@ public sealed class InvoiceService(Db db, RentalService rentals, DamageService d
 
     public Task<Invoice?> Get(int id) => db.One("usp_Invoice_Get", new { InvoiceID = id }, r => new Invoice(
         id, r.Str("InvoiceNo"), r.Int("CustomerID"), r.Str("CustName"), r.Int("RentalID"), r.Str("RentalNo"), r.Date("InvoiceDate"), r.Date("DueDate"), r.Str("StatusCd"),
-        r.Dec("DiscountPct"), r.Dec("RentalAmt"), r.Dec("DiscountAmt"), r.Dec("LateFeeAmt"), r.Dec("DamageAmt"), r.Dec("TaxAmt"), r.Dec("TotalAmt"), r.Dec("AmtPaid"), r.Str("PONumber")));
+        r.Dec("RentalAmt"), r.Dec("DiscountAmt"), r.Dec("LateFeeAmt"), r.Dec("DamageAmt"), r.Dec("TaxAmt"), r.Dec("TotalAmt"), r.Dec("AmtPaid"), r.Str("PONumber")));
 
     public Task<List<InvoiceLine>> Lines(int id) => db.Query("usp_InvoiceLines_Get", new { InvoiceID = id }, r => new InvoiceLine(
         r.Int("LineNum"), r.Str("Descr"), r.Int("Qty"), r.Dec("Amt")));
@@ -127,8 +135,27 @@ public sealed class InvoiceService(Db db, RentalService rentals, DamageService d
         user.MustBeManager();
         if (Typed.Number(form.Amount) is not { } amount || amount <= 0 || amount > form.Balance)
             throw new RuleException("Credit must be between zero and the balance.");
+        Typed.WholeCents(amount);
         if (form.Reason.Trim() == "") throw new RuleException("Enter a reason.");
-        await db.Exec("usp_CreditMemo_Insert", new { InvoiceID = form.InvoiceId, Amt = amount, form.Reason, EmpID = user.EmpId });
+        await db.Together(async () =>
+        {
+            await db.CheckBalance(form.InvoiceId, form.InvoiceNo, form.Balance);
+            await db.Exec("usp_CreditMemo_Insert", new { InvoiceID = form.InvoiceId, Amt = amount, form.Reason, EmpID = user.EmpId });
+        });
+    }
+}
+
+internal static class Balances
+{
+    /// <summary>
+    /// Question 8: refuses if the balance isn't what the page showed, so the same amount isn't taken twice.
+    /// Others who want to change this invoice's payments wait until this step is done.
+    /// </summary>
+    public static async Task CheckBalance(this Db db, int invoiceId, string invoiceNo, decimal shown)
+    {
+        var now = await db.ScalarSql("SELECT TotalAmt - AmtPaid FROM Invoices WITH (UPDLOCK, HOLDLOCK) WHERE InvoiceID = @invoiceId AND StatusCd = 'O'", new { invoiceId });
+        if (now is not decimal balance || balance != shown)
+            throw new ChangedException($"Someone else changed what's owed on {invoiceNo}. Check the balance and try again.");
     }
 }
 
@@ -153,16 +180,20 @@ public sealed class PaymentService(Db db)
     /// <summary>One payment for each invoice with an amount. Nothing is saved unless every amount is right.</summary>
     public async Task Post(CurrentUser user, List<OpenInvoice> invoices, string method, string reference)
     {
-        var pay = new List<(int Id, decimal Amount)>();
+        var pay = new List<(OpenInvoice Invoice, decimal Amount)>();
         foreach (var i in invoices.Where(i => i.Pay.Trim() != ""))
         {
             if (Typed.Number(i.Pay.Trim()) is not { } amount || amount <= 0) throw new RuleException("Amounts must be more than zero.");
             if (amount > i.Balance) throw new RuleException("Payment is more than the balance.");
-            pay.Add((i.Id, amount));
+            pay.Add((i, Typed.WholeCents(amount)));
         }
         if (pay.Count == 0) throw new RuleException("Enter an amount.");
-        foreach (var (id, amount) in pay)
-            await db.Exec("usp_Payment_Insert", new { InvoiceID = id, Amt = amount, PayMethod = method, RefNo = reference, EmpID = user.EmpId });
+        await db.Together(async () =>
+        {
+            foreach (var (i, _) in pay.OrderBy(p => p.Invoice.Id)) await db.CheckBalance(i.Id, i.InvoiceNo, i.Balance);
+            foreach (var (i, amount) in pay)
+                await db.Exec("usp_Payment_Insert", new { InvoiceID = i.Id, Amt = amount, PayMethod = method, RefNo = reference, EmpID = user.EmpId });
+        });
     }
 
     /// <summary>Deletes the payment and opens the invoice again if it's no longer paid.</summary>

@@ -29,7 +29,15 @@
 
     private async Task Save()
     {
-        await Invoices.Credit(User, _form);
+        try
+        {
+            await Invoices.Credit(User, _form);
+        }
+        catch (ChangedException)
+        {
+            if (await Invoices.Get(Id) is { } i) _form = _form with { Balance = i.Balance };
+            throw;
+        }
         Go($"/invoices/{Id}");
     }
 }

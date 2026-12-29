@@ -9,6 +9,7 @@
 {
     <div style="width:680px;margin:20px auto">
         <div class="noprint" style="float:right"><a href="javascript:window.print()">Print</a></div>
+        @if (_i.StatusCd == "V") { <h1 id="print-void" class="hold">VOID</h1> }
         <h1>@_company</h1>
         @_to.Branch<br />@_to.BranchAddress, @_to.BranchCity, @_to.BranchState<br />@_to.BranchPhone
         <h2>INVOICE @_i.InvoiceNo</h2>

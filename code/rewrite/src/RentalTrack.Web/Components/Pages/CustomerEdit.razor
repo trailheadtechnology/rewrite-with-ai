@@ -13,9 +13,9 @@
             <tr><td class="lbl">City / State / Zip</td><td><input id="customer-city" @bind="_form.City" maxlength="50" /> <input id="customer-state" @bind="_form.State" style="width:30px" maxlength="2" /> <input id="customer-zip" @bind="_form.Zip" style="width:70px" maxlength="10" /></td></tr>
             <tr><td class="lbl">Phone</td><td><input id="customer-phone" @bind="_form.Phone" maxlength="20" /></td></tr>
             <tr><td class="lbl">Email</td><td><input id="customer-email" @bind="_form.Email" style="width:250px" maxlength="100" /></td></tr>
-            <tr><td class="lbl">Credit limit</td><td><input id="customer-limit" @bind="_form.Limit" /></td></tr>
+            <tr><td class="lbl">Credit limit</td><td><input id="customer-limit" @bind="_form.Limit" disabled="@(!User.IsManager)" /></td></tr>
             <tr><td class="lbl">Discount %</td><td><input id="customer-discount" @bind="_form.Discount" style="width:50px" /></td></tr>
-            <tr><td class="lbl">Tax exempt</td><td><input type="checkbox" id="customer-exempt" @bind="_form.TaxExempt" /></td></tr>
+            <tr><td class="lbl">Tax exempt</td><td><input type="checkbox" id="customer-exempt" @bind="_form.TaxExempt" disabled="@(!User.IsManager)" /></td></tr>
         </table>
         <button id="customer-save" @onclick="() => Act(Save)">Save</button>
         @if (_c != null)

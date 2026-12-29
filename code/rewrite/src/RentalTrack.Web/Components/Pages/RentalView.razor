@@ -29,7 +29,7 @@
         @if (_r.CanHaveDamage) { <button id="rental-btn-damage" @onclick='() => Act(() => Go($"/rentals/{Id}/damage"))'>Damage</button> }
         @if (_r.IsReturned) { <button id="rental-btn-invoice" @onclick='() => Act(() => Go($"/invoicing/{Id}"))'>Invoice</button> }
         @if (_r.CanWaiveLateFee(User)) { <button id="rental-btn-waive" @onclick="() => Act(Waive)">Waive Late Fee</button> }
-        @if (_r.IsOpen) { <button id="rental-btn-cancel" data-confirm="Cancel this rental?" @onclick="() => Act(Cancel)">Cancel Rental</button> }
+        @if (_r.CanCancel(User, _today)) { <button id="rental-btn-cancel" data-confirm="Cancel this rental?" @onclick="() => Act(Cancel)">Cancel Rental</button> }
         <h2>Equipment</h2>
         <Grid Id="rental-items" Items="_items">
             <Header><th>Code</th><th>Equipment</th><th>Qty</th><th>Returned</th><th>Daily</th><th>Weekly</th><th>Amount</th><th>Late Fee</th></Header>
@@ -63,6 +63,7 @@
     [Parameter] public int Id { get; set; }
     private Rental _r = null!;
     private int _late;
+    private DateTime _today;
     private string _po = "", _notes = "";
     private (int Id, string No)? _invoice;
     private List<RentalItem> _items = [];
@@ -79,7 +80,8 @@
         if (!Ready) Ok = Memory.TakeFlash();
         _r = r;
         (_po, _notes) = (r.Po, r.Notes);
-        _late = r.DaysLate(await Settings.Today());
+        _today = await Settings.Today();
+        _late = r.DaysLate(_today);
         _invoice = await Invoices.ForRental(Id);
         _items = await Rentals.Items(Id);
         _extensions = await Rentals.Extensions(Id);
@@ -109,7 +111,7 @@
 
     private async Task Cancel()
     {
-        await Rentals.Cancel(Id);
+        await Rentals.Cancel(User, Id);
         Ok = "Rental cancelled.";
         await Load();
     }

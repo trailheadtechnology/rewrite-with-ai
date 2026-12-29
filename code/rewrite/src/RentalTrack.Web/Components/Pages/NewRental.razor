@@ -51,7 +51,7 @@
         await ShowCredit();
     }
 
-    private async Task ShowCredit() => _credit = _form.CustomerId == 0 ? null : await NewRentals.Credit(_form.CustomerId);
+    private async Task ShowCredit() => _credit = _form.CustomerId == 0 ? null : await Customers.Credit(_form.CustomerId);
 
     private async Task Next()
     {

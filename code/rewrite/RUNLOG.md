@@ -57,6 +57,11 @@ All times are from the system clock of the machine doing the work.
 - 2026-12-29 13:19:00: Stage 6 started.
 - 2026-12-29 13:23:57: Stage 6 finished. Full run-through done, checklist written.
 - 2026-12-29 13:24:05: Stage 7 started. Review with you started, waiting for answers.
+- 2026-12-29 13:41:19: Stage 7: your answers received. Making the changes.
+- 2026-12-29 14:00:59: Stage 7: full run on the old app with the updated tests. 365 passed, 0 failed.
+- 2026-12-29 14:08:46: Stage 7: full run on the new app. 365 passed, 0 failed.
+- 2026-12-29 14:14:04: Stage 7: full run on the new app, second in a row. Total: 366, Errors: 0, Failed: 0.
+- 2026-12-29 14:16:29: Review finished. Stage 7 finished. 365 tests pass on both apps.
 
 ## Notes by stage
 
@@ -122,3 +127,23 @@ All times are from the system clock of the machine doing the work.
 - The first comparison listed differences that weren't real: my script read button captions from one app and not the other. Repeated with the buttons compared separately.
 - The app also builds and starts from a new clone of this repo.
 - Not tested: a real server, printing on paper, browsers other than Edge, and many people at once. These are in CHECKLIST.md.
+
+### Stage 7
+
+- The unchanged tests were run on the changed app first. 34 failed, and each one came from a decision. Then the new results were added next to the old ones, and 38 tests were added, which makes 365.
+- Question 1 changed more than it said. Any rental with 5 or 6 extra days can cost less, not only 12 or 13 days. 90 days for a Scissor Lift goes from $7,830.00 to $7,540.00. QUESTIONS.md now says so.
+- Two people clicking at the same moment was tried four times each for payments, returns, invoices and damage charges, with a test that isn't kept. Only one counted each time, and damage stopped at the limit.
+- Side by side again: 62 of 68 page states have the same words. The other six are the hidden `|` marks (two), the Cancel and Delete buttons counter staff no longer see (three), and the half cent on Overdue Rentals (one).
+- What had to be redone: nothing in the app. One test command was typed wrong and ran no tests.
+
+Choices made where the answers left room:
+
+- **Question 1:** the changed procedure is a copy with its own name, `usp_Rental_CalcAmount_Capped`. Both apps use the same database, so changing the original would have changed the old app too. `start.cmd` and the tests for the new app add it.
+- **Question 7:** one charge stops at the replacement value of one unit, as before. All charges on a line together stop at the value of every unit on that line. So two Light Towers can be charged up to $19,600.00.
+- **Questions 8 and 9:** the second person is refused whenever the balance, or what's out, isn't what their page showed. That also catches the same part payment entered twice. They can check and post again if they meant it.
+- **Question 12:** counter staff see the limit and tax-exempt boxes but can't type in them. New customers they add get the usual $5,000.00 and aren't exempt.
+- **Question 13:** a rental that starts today counts as started. So counter staff need a manager to cancel a rental they just wrote for today.
+- **Question 19:** zero is allowed. A MaxRentalDays of 0 still stops every new rental.
+- **Question 29:** equipment that already shares a code can still be edited, as long as the code doesn't change.
+
+Found but not changed: damage added from a page that was already open when the rental was invoiced is saved, but it isn't on the invoice. The old app does the same, and question 10 only covers charges added before the invoice is created.

@@ -148,13 +148,14 @@ public class ReportsAndLists(AppFixture fx) : Scenario(fx)
         await App.Open(Screen.Overdue);
         var t = await App.Table(Ui.Overdue.List);
         Assert.Equal(["Rental", "Customer", "Phone", "Equipment", "Qty", "Due", "Days Late", "Est. Late Fee"], t.Headers);
-        Assert.Equal("""
+        var (compactor, total) = Decided("Question 5: half cents go up", ("$10.00", "$136.50"), ("$10.01", "$136.51"));
+        Assert.Equal($"""
             R-2041 | Hill Roofing | 555-0101 | Scissor Lift | 1 | 10/14/2026 | 5 | $29.00
             R-2042 | Lake Builders | 555-0102 | Excavator | 1 | 10/15/2026 | 4 | $93.00
-            R-2043 | Ada Paving | 555-0103 | Compactor | 1 | 10/15/2026 | 4 | $10.00
+            R-2043 | Ada Paving | 555-0103 | Compactor | 1 | 10/15/2026 | 4 | {compactor}
             R-2044 | Northside Co. | 555-0104 | Generator | 1 | 10/17/2026 | 2 | $4.50
             R-2045 | Pine Homes | 555-0105 | Trencher | 1 | 10/18/2026 | 1 | $0.00
-            - | - | - | - | - | - | - | $136.50
+            - | - | - | - | - | - | - | {total}
             """.ReplaceLineEndings("\n"), t.Text);
         Db.SetBusinessDate("2026-10-14");
         await App.Open(Screen.Overdue);

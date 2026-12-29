@@ -98,15 +98,22 @@ public class CustomerRecords(AppFixture fx) : Scenario(fx)
         await App.Set(Ui.Customer.Zip, "00199");
         await App.Set(Ui.Customer.Phone, "555-0199");
         await App.Set(Ui.Customer.Email, "test@example.com");
-        await App.Set(Ui.Customer.Limit, "7,500");
+        var canChange = Decided("Question 12: only managers can change the credit limit and tax exempt", true, false);
+        Assert.Equal(canChange, await App.Enabled(Ui.Customer.Limit));
+        Assert.Equal(canChange, await App.Enabled(Ui.Customer.TaxExempt));
+        if (canChange)
+        {
+            await App.Set(Ui.Customer.Limit, "7,500");
+            await App.Set(Ui.Customer.TaxExempt, "on");
+        }
         await App.Set(Ui.Customer.Discount, "10");
-        await App.Set(Ui.Customer.TaxExempt, "on");
         await App.Press(Ui.Customer.Save);
 
         Assert.Equal("Saved.", await App.Ok());
         Assert.Equal("Test & Sons (C161)", await App.Read(Ui.Customer.Title));
         Assert.True(await App.Shows(Ui.Customer.AddContact));
-        Assert.Equal("C161 | Test & Sons | 1 Main St | Fairmont | MI | 00199 | 555-0199 | test@example.com | 7500.0000 | 1 | 10.0000 | A | 2026-10-19", Row(61));
+        var terms = Decided("Question 12: only managers can change the credit limit and tax exempt", "7500.0000 | 1", "5000.0000 | 0");
+        Assert.Equal($"C161 | Test & Sons | 1 Main St | Fairmont | MI | 00199 | 555-0199 | test@example.com | {terms} | 10.0000 | A | 2026-10-19", Row(61));
         await App.Press(Ui.Customer.Save); // saves the same customer again, not another one
         Assert.Equal("61", Db.Text("SELECT COUNT(*) FROM Customers"));
     }
@@ -149,23 +156,52 @@ public class CustomerRecords(AppFixture fx) : Scenario(fx)
         await App.Open(Screen.Customer, 1);
         await App.Set(Ui.Customer.Phone, "555-9999");
         await App.Press(Ui.Customer.Save);
+        const string decision = "Question 27: check the discount only when it's changed";
+        Assert.Equal(Decided(decision, "Discounts over 10% need a manager.", ""), await App.Error());
+        Assert.Equal(Decided(decision, "555-0101", "555-9999"), Db.Text("SELECT Phone FROM Customers WHERE CustomerID = 1"));
+        // Changing it still needs a manager, unless it goes to 10 or less
+        await App.Set(Ui.Customer.Discount, "14");
+        await App.Press(Ui.Customer.Save);
         Assert.Equal("Discounts over 10% need a manager.", await App.Error());
-        Assert.Equal("555-0101", Db.Text("SELECT Phone FROM Customers WHERE CustomerID = 1"));
+        await App.Set(Ui.Customer.Discount, "10");
+        await App.Press(Ui.Customer.Save);
+        Assert.Equal("10.0000", Db.Text("SELECT DiscountPct FROM Customers WHERE CustomerID = 1"));
     }
 
     [Theory]
     [InlineData("abc", null)]
     [InlineData("", null)]
     [InlineData("99999", "99999.0000")]
-    [InlineData("-100", "-100.0000")]
-    public async Task Counter_staff_can_change_the_credit_limit_to_any_number(string limit, string? saved)
+    [InlineData("0", "0.0000")]
+    [InlineData("-100", "-100.0000", "Credit limit can't be negative.")] // question 19: refuse negative numbers
+    public async Task Counter_staff_can_change_the_credit_limit_to_any_number(string limit, string? saved, string? newError = null)
     {
-        await App.SignIn("CTR1");
+        await App.SignIn(Decided("Question 12: only managers can change the credit limit and tax exempt", "CTR1", "MGR1"));
         await App.Open(Screen.Customer, 1);
         await App.Set(Ui.Customer.Limit, limit);
         await App.Press(Ui.Customer.Save);
-        if (saved == null) Assert.Equal("Credit limit and discount must be numbers.", await App.Error());
+        if (Decided("Question 19: refuse negative limits", null, newError) is { } error)
+        {
+            Assert.Equal(error, await App.Error());
+            saved = null;
+        }
+        else if (saved == null) Assert.Equal("Credit limit and discount must be numbers.", await App.Error());
         Assert.Equal(saved ?? "15000.0000", Db.Text("SELECT CreditLimit FROM Customers WHERE CustomerID = 1"));
+    }
+
+    [Fact]
+    public async Task Counter_staff_saving_a_customer_keep_the_limit_and_tax_exempt_a_manager_set()
+    {
+        Db.Exec("UPDATE Customers SET CreditLimit = 20000.5, TaxExempt = 1 WHERE CustomerID = 1");
+        await App.SignIn("CTR1");
+        await App.Open(Screen.Customer, 1);
+        var canChange = Decided("Question 12: only managers can change the credit limit and tax exempt", true, false);
+        Assert.Equal(canChange, await App.Enabled(Ui.Customer.Limit));
+        Assert.Equal(canChange, await App.Enabled(Ui.Customer.TaxExempt));
+        await App.Set(Ui.Customer.Phone, "555-9999");
+        await App.Press(Ui.Customer.Save);
+        Assert.Equal("Saved.", await App.Ok());
+        Assert.Equal("555-9999 | 20000.5000 | 1", Db.Text("SELECT Phone, CreditLimit, TaxExempt FROM Customers WHERE CustomerID = 1"));
     }
 
     [Fact]

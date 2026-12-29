@@ -16,6 +16,7 @@
             @foreach (var i in _cart.Items) { <tr><td>@i.Descr</td><td>@i.Qty</td><td class="num">@Fmt.Money(_cart.Amount(i))</td></tr> }
             <tr><td colspan="2"><b>Total before tax</b></td><td class="num"><b>@Fmt.Money(_cart.Total)</b></td></tr>
         </table>
+        @if (_warning != "") { <p id="confirm-warning" class="hold">@_warning</p> }
         <br />
         <button id="confirm-back" @onclick='() => Act(() => Go("/rentals/new/items"))'>&lt; Back</button>
         <button id="confirm-create" @onclick="() => Act(Create)">Create Rental</button>
@@ -24,12 +25,17 @@
 
 @code {
     private RentalCart _cart = null!;
+    private string _warning = "";
 
-    protected override Task Load()
+    protected override async Task Load()
     {
-        if (Memory.Cart is { } cart) _cart = cart;
-        else Go("/rentals/new");
-        return Task.CompletedTask;
+        if (Memory.Cart is not { } cart)
+        {
+            Go("/rentals/new");
+            return;
+        }
+        _cart = cart;
+        _warning = await NewRentals.StartWarning(cart);
     }
 
     private async Task Create()

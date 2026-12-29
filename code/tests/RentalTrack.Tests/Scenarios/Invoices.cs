@@ -167,7 +167,17 @@ public class Invoices(AppFixture fx) : Scenario(fx)
         await other.Press(Ui.Damage.Add);
         await App.Press(Ui.Invoicing.Create);
 
-        Assert.Equal("INV-6026 | 1037 | 2026-10-19 | 2026-11-18 | O | 600.3000 | 0.0000 | 0.0000 | 0.0000 | 36.0200 | 636.3200 | 0.0000", Newest());
+        if (IsNew)
+        {
+            // Question 10: show the new preview, and ask the person to click Create again
+            Assert.Equal("The charges have changed. Check them, then click Create Invoice again.", await App.Error());
+            Assert.Equal("$600.30 | $0.00 | $0.00 | $115.00 | $36.02 | $751.32", await Preview());
+            Assert.Equal("0", Db.Text("SELECT COUNT(*) FROM Invoices WHERE RentalID = 1037"));
+            await App.Press(Ui.Invoicing.Create);
+        }
+        Assert.Equal(Decided("Question 10: include charges added after the preview",
+            "INV-6026 | 1037 | 2026-10-19 | 2026-11-18 | O | 600.3000 | 0.0000 | 0.0000 | 0.0000 | 36.0200 | 636.3200 | 0.0000",
+            "INV-6026 | 1037 | 2026-10-19 | 2026-11-18 | O | 600.3000 | 0.0000 | 0.0000 | 115.0000 | 36.0200 | 751.3200 | 0.0000"), Newest());
         Assert.Equal("I | 115.0000", Db.Text("SELECT StatusCd, DamageTotal FROM Rentals WHERE RentalID = 1037"));
     }
 
@@ -246,7 +256,8 @@ public class Invoices(AppFixture fx) : Scenario(fx)
         Db.Exec("UPDATE Customers SET DiscountPct = 2.5 WHERE CustomerID = 50");
         await App.SignIn("CTR1");
         await App.Open(Screen.Invoice, 1003);
-        Assert.Equal("Rental $1,950.00 Discount 2.5% -$195.00 Tax $127.24 Total $1,882.24 Paid $0.00 Balance $1,882.24", await App.Read(Ui.Invoice.Totals));
+        var pct = Decided("Question 21: show the percent the invoice was made with", "2.5", "10");
+        Assert.Equal($"Rental $1,950.00 Discount {pct}% -$195.00 Tax $127.24 Total $1,882.24 Paid $0.00 Balance $1,882.24", await App.Read(Ui.Invoice.Totals));
     }
 
     [Fact]
@@ -283,7 +294,7 @@ public class Invoices(AppFixture fx) : Scenario(fx)
         await App.Open(Screen.Invoice, 888);
         await App.Press(Ui.Invoice.Void);
         await App.Open(Screen.InvoicePrint, 888);
-        Assert.DoesNotContain("void", await App.PageText(), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(Decided("Question 20: print VOID at the top", false, true), (await App.PageText()).Contains("VOID"));
         Assert.Contains("Amount due $1,047.35", await App.PageText());
     }
 

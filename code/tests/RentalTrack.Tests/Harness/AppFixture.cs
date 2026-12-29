@@ -24,11 +24,14 @@ public sealed class AppFixture : IAsyncLifetime
 
     public string AppName { get; } = (Environment.GetEnvironmentVariable("RENTALTRACK_APP") ?? "old").ToLowerInvariant();
     public Database Db { get; } = new(Environment.GetEnvironmentVariable("RENTALTRACK_SERVER") ?? @".\SQLEXPRESS");
+    private string RebuildCmd => Path.Combine(CodeRoot, "legacy", "Database", "rebuild.cmd");
     public string CodeRoot { get; } = FindCodeRoot();
 
     public async ValueTask InitializeAsync()
     {
-        Db.Rebuild(Path.Combine(CodeRoot, "legacy", "Database", "rebuild.cmd"));
+        // The side-by-side comparison uses both apps on one database
+        var usesNew = AppName == "new" || Environment.GetEnvironmentVariable("RENTALTRACK_PICTURES") != null;
+        Db.Rebuild(RebuildCmd, usesNew ? Path.Combine(CodeRoot, "rewrite", "database", "apply.cmd") : null);
 
         var port = FreePort();
         _url = $"http://localhost:{port}";
@@ -111,7 +114,7 @@ public sealed class AppFixture : IAsyncLifetime
         if (_browser != null) await _browser.DisposeAsync();
         _pw?.Dispose();
         StopApp();
-        Db.Reset();
+        Db.Rebuild(RebuildCmd, null);
     }
 
     private static int FreePort()

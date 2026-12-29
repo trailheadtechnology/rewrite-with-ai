@@ -17,6 +17,18 @@ public abstract class Scenario(AppFixture fx) : IAsyncLifetime
         _people.Add(App);
     }
 
+    /// <summary>
+    /// Picks the expected result where J. Tower decided the new app should differ. The text is the question number in
+    /// code/rewrite/QUESTIONS.md and the decision. The old app's result stays what it always was.
+    /// </summary>
+    protected T Decided<T>(string decision, T oldApp, T newApp)
+    {
+        _ = decision; // only for whoever reads the test
+        return IsNew ? newApp : oldApp;
+    }
+
+    protected bool IsNew => fx.AppName == "new";
+
     /// <summary>A second person using the app at the same time.</summary>
     protected async Task<RentalApp> Another(string code)
     {

@@ -3,15 +3,17 @@ namespace RentalTrack.Core;
 public static class RentalPrice
 {
     /// <summary>
-    /// Under 7 days, days at the daily rate but never more than a week. From 7 days, full weeks plus extra days at the daily rate.
-    /// An extension is priced by usp_Rental_CalcAmount in the database, which has the same rule.
+    /// Full weeks, plus extra days at the daily rate. The extra days never cost more than another week (question 1).
+    /// An extension is saved by usp_Rental_CalcAmount_Capped in the database, which has the same rule.
     /// </summary>
     public static decimal For(int days, decimal daily, decimal weekly, int qty)
     {
         days = Math.Max(days, 1);
-        var each = days < 7 ? Math.Min(days * daily, weekly) : days / 7 * weekly + days % 7 * daily;
+        var each = days / 7 * weekly + Math.Min(days % 7 * daily, weekly);
         return each * qty;
     }
+
+    public static int Days(DateTime start, DateTime due) => (due.Date - start.Date).Days;
 }
 
 public sealed record RentalRow(int Id, string RentalNo, string CustName, string Equipment, int ItemCount, DateTime Due, bool Late);
@@ -29,6 +31,10 @@ public sealed record Rental(int Id, string RentalNo, int CustomerId, string Cust
     public bool IsReturned => StatusCd == "R";
     public bool CanHaveDamage => IsOpen || IsReturned;
     public bool CanWaiveLateFee(CurrentUser user) => IsReturned && LateFee > 0 && user.IsManager;
+    /// <summary>Question 13: once it has started, only managers can cancel it or delete its damage charges. The start date itself counts.</summary>
+    public bool OnlyManagersCanUndo(DateTime today) => today.Date >= Start.Date;
+    public bool CanCancel(CurrentUser user, DateTime today) => IsOpen && (user.IsManager || !OnlyManagersCanUndo(today));
+    public bool CanDeleteDamage(CurrentUser user, DateTime today) => user.IsManager || !OnlyManagersCanUndo(today);
     public int DaysLate(DateTime today) => IsOpen ? Math.Max((today.Date - Due.Date).Days, 0) : 0;
 }
 
@@ -39,7 +45,7 @@ public sealed record ExtendForm(int RentalId, string RentalNo, string CustName, 
     public string Reason { get; set; } = "";
 }
 
-public sealed class RentalService(Db db, SettingsService settings)
+public sealed class RentalService(Db db, SettingsService settings, CustomerService customers)
 {
     public async Task<List<RentalRow>> List(string status, string search)
     {
@@ -83,13 +89,18 @@ public sealed class RentalService(Db db, SettingsService settings)
         await db.Exec("usp_LateFee_Waive", new { RentalID = id, EmpID = user.EmpId });
     }
 
-    /// <summary>Only while everything is still out. Damage charges stay.</summary>
-    public async Task Cancel(int id)
+    /// <summary>Only while everything is still out, and not with damage charges (question 14).</summary>
+    public Task Cancel(CurrentUser user, int id) => db.Together(async () =>
     {
+        await db.LockRental(id);
+        var rental = await Get(id);
+        if (rental is not { IsOpen: true }) throw new RuleException("This rental isn't open any more.");
+        if (!rental.CanCancel(user, await settings.Today())) user.MustBeManager();
         if (Convert.ToInt32(await db.ScalarSql("SELECT COUNT(*) FROM RentalItems WHERE ReturnedQty > 0 AND RentalID = @id", new { id })) > 0)
             throw new RuleException("Some equipment is already back. Return the rest instead.");
+        if (rental.Damage > 0) throw new RuleException("This rental has damage charges, so it can't be cancelled.");
         await db.Exec("usp_Rental_Cancel", new { RentalID = id });
-    }
+    });
 
     /// <summary>Gives back the new due date.</summary>
     public async Task<DateTime> Extend(CurrentUser user, ExtendForm form)
@@ -98,7 +109,26 @@ public sealed class RentalService(Db db, SettingsService settings)
         if (due <= form.Due) throw new RuleException("New due date must be after the current one.");
         var max = await settings.MaxRentalDays();
         if ((due - form.Start).Days > max && !user.IsManager) throw new RuleException($"Only a manager can go past {max} days.");
-        await db.Exec("usp_Rental_Extend", new { RentalID = form.RentalId, NewDueDate = due, EmpID = user.EmpId, form.Reason });
+        await db.Together(async () =>
+        {
+            await db.LockRental(form.RentalId);
+            await CheckCredit(user, form, due);
+            await db.Exec("usp_Rental_Extend", new { RentalID = form.RentalId, NewDueDate = due, EmpID = user.EmpId, form.Reason });
+            // That priced it the old app's way. This is the price with the extra days capped.
+            await db.Exec("usp_Rental_CalcAmount_Capped", new { RentalID = form.RentalId });
+        });
         return due;
+    }
+
+    /// <summary>Question 3: the same checks as a new rental. Credit used already has the rental's price until now in it.</summary>
+    private async Task CheckCredit(CurrentUser user, ExtendForm form, DateTime due)
+    {
+        if (user.IsManager) return;
+        var rental = (await Get(form.RentalId))!;
+        var credit = await customers.Credit(rental.CustomerId);
+        if (credit.OnHold) throw new RuleException("Customer is on hold. A manager has to extend this rental.");
+        var price = (await Items(form.RentalId)).Sum(i => RentalPrice.For(RentalPrice.Days(form.Start, due), i.Daily, i.Weekly, i.Qty));
+        if (!credit.Covers(price - rental.Amount))
+            throw new RuleException("This extension puts the customer over their credit limit. A manager has to do it.");
     }
 }

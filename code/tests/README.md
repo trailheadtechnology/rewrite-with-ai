@@ -36,7 +36,8 @@ You need everything in the main README, plus the .NET 10 SDK and Microsoft Edge.
 
 - `rebuild.cmd` runs once at the start. Before each test, the database is restored from a backup of that data, so tests can run alone or in any order.
 - Tests never run in parallel, because they share one database.
-- Expected values were taken from the old app.
+- Expected values were taken from the old app. Where the new app differs because of a decision in `code/rewrite/QUESTIONS.md`, the test has both results. `Decided("Question 5: ...", old, new)` picks the right one.
+- Runs against the new app also add its stored procedure (`code/rewrite/database/apply.cmd`). Runs against the old app don't. The original database is back at the end of either.
 
 ## Compare the two apps side by side
 

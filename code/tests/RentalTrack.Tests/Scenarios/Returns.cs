@@ -79,9 +79,10 @@ public class Returns(AppFixture fx) : Scenario(fx)
     [Theory]
     [InlineData("2026-10-17", "$3.34", "3.3400")]
     [InlineData("2026-10-18", "$6.67", "6.6700")]
-    [InlineData("2026-10-19", "$10.00", "10.0000")] // 10.005
-    public async Task Late_fee_with_a_half_cent_goes_to_the_even_cent(string returned, string shown, string saved)
+    [InlineData("2026-10-19", "$10.00", "10.0000", "$10.01", "10.0100")] // 10.005. Question 5: half cents go up
+    public async Task Late_fee_with_a_half_cent_goes_to_the_even_cent(string returned, string shown, string saved, string? newShown = null, string? newSaved = null)
     {
+        (shown, saved) = Decided("Question 5: half cents go up, like everywhere else", (shown, saved), (newShown ?? shown, newSaved ?? saved));
         await App.SignIn("CTR1");
         await App.Open(Screen.RentalReturn, Compactor);
         await App.Set(Ui.Return.Date, returned);
@@ -284,9 +285,33 @@ public class Returns(AppFixture fx) : Scenario(fx)
         await App.Press(Ui.Return.Complete);
         await other.Press(Ui.Return.Complete);
 
-        Assert.Equal("All equipment is back.", await other.Read(Ui.Return.Done));
-        Assert.Equal("1 | 2 | 580.0000 | 58.0000", ItemRows(ScissorLift));
-        Assert.Equal("7 | 7", Db.Stock(1, 1)); // one of the 7 is in the shop, so 6 would be right
+        const string decision = "Question 9: check again when saving and refuse the second return";
+        Assert.Equal(Decided(decision, "All equipment is back.", ""), await other.Read(Ui.Return.Done));
+        Assert.Equal(Decided(decision, "", "Someone else already returned this rental."), await other.Error());
+        Assert.Equal(Decided(decision, "1 | 2 | 580.0000 | 58.0000", "1 | 1 | 580.0000 | 29.0000"), ItemRows(ScissorLift));
+        Assert.Equal(Decided(decision, "7 | 7", "7 | 6"), Db.Stock(1, 1)); // one of the 7 is in the shop, so 6 is right
+    }
+
+    [Fact]
+    public async Task Two_people_returning_part_of_the_same_line_at_once()
+    {
+        await App.SignIn("CTR3");
+        var other = await Another("CTR1");
+        await App.Open(Screen.RentalReturn, TwoLightTowers);
+        await other.Open(Screen.RentalReturn, TwoLightTowers);
+        await App.SetInRow(Ui.Return.Items, 0, "Returning", "1");
+        await App.Press(Ui.Return.Complete);
+        await other.SetInRow(Ui.Return.Items, 0, "Returning", "1");
+        await other.Press(Ui.Return.Complete);
+
+        const string decision = "Question 9: check again when saving and refuse the second return";
+        Assert.Equal(Decided(decision, "", "Someone else changed this rental. Check what's still out and try again."), await other.Error());
+        Assert.Equal(Decided(decision, "2 | 2 | 1000.0000 | 0.0000", "2 | 1 | 1000.0000 | 0.0000"), ItemRows(TwoLightTowers));
+        if (!IsNew) return;
+        // The page now shows what's really still out, and that can be returned
+        Assert.Equal("[x] | Light Tower | 1 | [1] | $0.00\n- | - | - | - | $0.00", (await other.Table(Ui.Return.Items)).Text);
+        await other.Press(Ui.Return.Complete);
+        Assert.Equal("2 | 2 | 1000.0000 | 0.0000", ItemRows(TwoLightTowers));
     }
 
     [Fact]

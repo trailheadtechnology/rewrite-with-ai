@@ -68,7 +68,15 @@
 
     private async Task Complete()
     {
-        _allBack = await Returns.Complete(_form);
+        try
+        {
+            _allBack = await Returns.Complete(_form);
+        }
+        catch (ChangedException)
+        {
+            _form = await Returns.Open(Id) ?? _form;
+            throw;
+        }
         _done = _allBack ? "All equipment is back." : "Return saved. Some equipment is still out.";
         _fees = await Returns.Fees(Id);
     }
