@@ -14,8 +14,21 @@ public sealed class UserMemory(CurrentUser user)
     /// <summary>The last customer looked at, or 0.</summary>
     public int CustomerId { get; set; }
     public string CustomerSearch { get; set; } = "";
+    /// <summary>The new rental being written, if there is one.</summary>
+    public RentalCart? Cart { get; set; }
+    /// <summary>The branch and dates picked on reports. The dates are empty until a report uses them.</summary>
+    public int ReportBranch { get; set; }
+    public DateTime? ReportFrom { get; set; }
+    public DateTime? ReportTo { get; set; }
     /// <summary>A message to show on the next page.</summary>
     public string Flash { get; set; } = "";
+
+    public string TakeFlash()
+    {
+        var text = Flash;
+        Flash = "";
+        return text;
+    }
 }
 
 /// <summary>Keeps each person's memory on the server until they sign out or have been away for a while.</summary>

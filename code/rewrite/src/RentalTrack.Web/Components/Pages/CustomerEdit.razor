@@ -1,0 +1,127 @@
+@page "/customers/new"
+@page "/customers/{Id:int}"
+@rendermode Live
+@inherits AppPage
+@inject CustomerService Customers
+
+<Page Of="this" Title="Customer">
+    <Heading><span id="customer-title">@(_c == null ? "New Customer" : $"{_c.Name} ({_c.No}){(_c.OnHold ? " - ON HOLD" : "")}")</span></Heading>
+    <ChildContent>
+        <table class="frm">
+            <tr><td class="lbl">Name</td><td><input id="customer-name" @bind="_form.Name" style="width:250px" maxlength="80" /> @if (_nameMissing) { <span id="customer-name-required">Required</span> }</td></tr>
+            <tr><td class="lbl">Address</td><td><input id="customer-address" @bind="_form.Address" style="width:250px" maxlength="100" /></td></tr>
+            <tr><td class="lbl">City / State / Zip</td><td><input id="customer-city" @bind="_form.City" maxlength="50" /> <input id="customer-state" @bind="_form.State" style="width:30px" maxlength="2" /> <input id="customer-zip" @bind="_form.Zip" style="width:70px" maxlength="10" /></td></tr>
+            <tr><td class="lbl">Phone</td><td><input id="customer-phone" @bind="_form.Phone" maxlength="20" /></td></tr>
+            <tr><td class="lbl">Email</td><td><input id="customer-email" @bind="_form.Email" style="width:250px" maxlength="100" /></td></tr>
+            <tr><td class="lbl">Credit limit</td><td><input id="customer-limit" @bind="_form.Limit" /></td></tr>
+            <tr><td class="lbl">Discount %</td><td><input id="customer-discount" @bind="_form.Discount" style="width:50px" /></td></tr>
+            <tr><td class="lbl">Tax exempt</td><td><input type="checkbox" id="customer-exempt" @bind="_form.TaxExempt" /></td></tr>
+        </table>
+        <button id="customer-save" @onclick="() => Act(Save)">Save</button>
+        @if (_c != null)
+        {
+            @if (User.IsManager) { <button id="customer-hold" @onclick="() => Act(ChangeHold)">@(_c.OnHold ? "Release Hold" : "Hold")</button> }
+            <p>Balance <b id="customer-balance">@Fmt.Money(_balance.Owed)</b> <span id="customer-pastdue" class="hold">@(_balance.PastDue > 0 ? Fmt.Money(_balance.PastDue) + " past due" : "")</span> <a href="/customers/@Id/statement">Statement</a></p>
+            <h2>Contacts</h2>
+            <Grid Id="customer-contacts" Items="_contacts" Columns="5">
+                <Empty>None.</Empty>
+                <Header><th>Name</th><th>Phone</th><th>Email</th><th>Primary</th><th></th></Header>
+                <Row Context="c">
+                    <tr>
+                        <td>@c.Name</td><td>@c.Phone</td><td>@c.Email</td><td><input type="checkbox" checked="@c.Primary" disabled /></td>
+                        <td><button class="link" @onclick="() => Act(() => DeleteContact(c.Id))">Delete</button></td>
+                    </tr>
+                </Row>
+            </Grid>
+            <div data-enter="contact-add">
+                Name <input id="contact-name" @bind="_contactName" maxlength="80" /> Phone <input id="contact-phone" @bind="_contactPhone" maxlength="20" /> Email <input id="contact-email" @bind="_contactEmail" maxlength="100" />
+                <input type="checkbox" id="contact-primary" @bind="_contactPrimary" /><label for="contact-primary">Primary</label> <button id="contact-add" @onclick="() => Act(AddContact)">Add Contact</button>
+            </div>
+            <h2>Notes</h2>
+            @foreach (var n in _notes) { <div>@Fmt.Date(n.Date) @n.By: @n.Text</div> }
+            <div data-enter="note-add"><input id="note-text" @bind="_note" style="width:400px" maxlength="1000" /> <button id="note-add" @onclick="() => Act(AddNote)">Add Note</button></div>
+            <h2>Recent rentals</h2>
+            <Grid Id="customer-history" Items="_rentals" Columns="5">
+                <Empty>None.</Empty>
+                <Header><th>Rental</th><th>Start</th><th>Due</th><th>Status</th><th>Total</th></Header>
+                <Row Context="r"><tr><td><a href="/rentals/@r.Id">@r.RentalNo</a></td><td>@Fmt.Date(r.Start)</td><td>@Fmt.Date(r.Due)</td><td>@r.Status</td><td>@Fmt.Money(r.Total)</td></tr></Row>
+            </Grid>
+        }
+    </ChildContent>
+</Page>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private Customer? _c;
+    private CustomerForm _form = new();
+    private bool _nameMissing;
+    private Balance _balance = null!;
+    private List<Contact> _contacts = [];
+    private List<CustomerNote> _notes = [];
+    private List<PastRental> _rentals = [];
+    private string _contactName = "", _contactPhone = "", _contactEmail = "", _note = "";
+    private bool _contactPrimary;
+
+    protected override async Task Load()
+    {
+        if (Id == 0) return;
+        if (await Customers.Get(Id) is not { } c)
+        {
+            Go("/customers");
+            return;
+        }
+        if (!Ready) Ok = Memory.TakeFlash();
+        _c = c;
+        _form = new()
+        {
+            Name = c.Name, Address = c.Address, City = c.City, State = c.State, Zip = c.Zip, Phone = c.Phone, Email = c.Email,
+            Limit = Fmt.Plain(c.CreditLimit), Discount = Fmt.Percent(c.DiscountPct), TaxExempt = c.TaxExempt
+        };
+        Memory.CustomerId = Id;
+        _balance = await Customers.Balance(Id);
+        _contacts = await Customers.Contacts(Id);
+        _notes = await Customers.Notes(Id);
+        _rentals = await Customers.RecentRentals(Id);
+    }
+
+    private async Task Save()
+    {
+        _nameMissing = !_form.HasName;
+        if (_nameMissing) return;
+        var id = await Customers.Save(User, Id, _form);
+        if (Id == 0)
+        {
+            Memory.Flash = "Saved.";
+            Go($"/customers/{id}");
+            return;
+        }
+        Ok = "Saved.";
+        await Load();
+    }
+
+    private async Task ChangeHold()
+    {
+        await Customers.SetHold(User, Id, !_c!.OnHold);
+        await Load();
+    }
+
+    private async Task AddContact()
+    {
+        await Customers.AddContact(Id, _contactName, _contactPhone, _contactEmail, _contactPrimary);
+        _contactName = _contactPhone = _contactEmail = "";
+        await Load();
+    }
+
+    private async Task DeleteContact(int id)
+    {
+        await Customers.DeleteContact(id);
+        await Load();
+    }
+
+    private async Task AddNote()
+    {
+        await Customers.AddNote(User, Id, _note);
+        _note = "";
+        await Load();
+    }
+}

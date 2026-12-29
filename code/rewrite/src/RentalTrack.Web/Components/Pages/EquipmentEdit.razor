@@ -1,0 +1,93 @@
+@page "/equipment/{Id:int}"
+@rendermode Live
+@inherits AppPage
+@inject EquipmentService Equipment
+@inject CategoryService Categories
+
+<Page Of="this" Title="Equipment">
+    <Heading><span id="equipment-title">@(_e?.Descr ?? "Add Equipment")</span></Heading>
+    <ChildContent>
+        <table class="frm">
+            <tr><td class="lbl">Code</td><td><input id="equipment-code" @bind="_form.Code" maxlength="15" disabled="@Locked" /></td></tr>
+            <tr><td class="lbl">Description</td><td><input id="equipment-descr" @bind="_form.Descr" style="width:250px" maxlength="80" disabled="@Locked" /></td></tr>
+            <tr><td class="lbl">Category</td><td><Choice Id="equipment-category" Options="Choice.Of(_categories, all: false)" @bind-Value="_form.CategoryId" Changed="() => React(PickCategory)" Disabled="Locked" /></td></tr>
+            <tr><td class="lbl">Daily rate</td><td><input id="equipment-daily" @bind="_form.Daily" disabled="@Locked" /></td></tr>
+            <tr><td class="lbl">Weekly rate</td><td><input id="equipment-weekly" @bind="_form.Weekly" disabled="@Locked" /></td></tr>
+            <tr><td class="lbl">Replacement value</td><td><input id="equipment-replacement" @bind="_form.Replacement" disabled="@Locked" /></td></tr>
+        </table>
+        @if (!Locked) { <button id="equipment-save" @onclick="() => Act(Save)">Save</button> }
+        @if (_e != null)
+        {
+            <h2>Stock</h2>
+            <Grid Id="equipment-stock" Items="_stock">
+                <Header><th>Branch</th><th>Owned</th><th>On Hand</th></Header>
+                <Row Context="s"><tr><td>@s.Branch</td><td>@s.Owned</td><td>@s.OnHand</td></tr></Row>
+            </Grid>
+            <h2>Shop history</h2>
+            <Grid Id="equipment-history" Items="_history" Columns="4">
+                <Empty>None.</Empty>
+                <Header><th>Opened</th><th>Closed</th><th>Work</th><th>Cost</th></Header>
+                <Row Context="h"><tr><td>@Fmt.Date(h.Opened)</td><td>@Fmt.Date(h.Closed)</td><td>@h.Work</td><td>@(h.Cost is { } c ? Fmt.Usd(c) : "")</td></tr></Row>
+            </Grid>
+        }
+    </ChildContent>
+</Page>
+
+@code {
+    /// <summary>0 for new equipment. See EquipmentNew.</summary>
+    [Parameter] public int Id { get; set; }
+    private readonly EquipmentForm _form = new();
+    private EquipmentDetail? _e;
+    private List<Category> _categories = [];
+    private List<BranchStock> _stock = [];
+    private List<ShopHistory> _history = [];
+
+    /// <summary>Counter staff can look but not change anything.</summary>
+    private bool Locked => !User.IsManager;
+
+    protected override async Task Load()
+    {
+        _categories = await Categories.List();
+        if (Id == 0)
+        {
+            _form.CategoryId = _categories[0].Id;
+            await PickCategory();
+            return;
+        }
+        if (await Equipment.Get(Id) is not { } e)
+        {
+            Go("/equipment");
+            return;
+        }
+        if (!Ready) Ok = Memory.TakeFlash();
+        _e = e;
+        (_form.Code, _form.Descr, _form.CategoryId) = (e.Code, e.Descr, e.CategoryId);
+        (_form.Daily, _form.Weekly, _form.Replacement) = (Fmt.Plain(e.Daily), Fmt.Plain(e.Weekly), Fmt.Plain(e.Replacement));
+        _stock = await Equipment.Stock(Id);
+        _history = await Equipment.ShopHistory(Id);
+    }
+
+    /// <summary>New equipment starts with its category's rates.</summary>
+    private Task PickCategory()
+    {
+        if (Id == 0)
+        {
+            var c = _categories.First(c => c.Id == _form.CategoryId);
+            (_form.Daily, _form.Weekly) = (Fmt.Plain(c.Daily), Fmt.Plain(c.Weekly));
+        }
+        return Task.CompletedTask;
+    }
+
+    private async Task Save()
+    {
+        var id = await Equipment.Save(User, Id, _form);
+        if (Id == 0)
+        {
+            Memory.Flash = "Saved.";
+            Go($"/equipment/{id}");
+            return;
+        }
+        Ok = "Saved.";
+        await Load();
+    }
+}

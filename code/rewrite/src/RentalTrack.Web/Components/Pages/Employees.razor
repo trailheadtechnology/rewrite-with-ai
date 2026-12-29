@@ -1,0 +1,55 @@
+@page "/employees"
+@rendermode Live
+@attribute [Authorize(Roles = "A")]
+@attribute [SendOthersTo("/")]
+@inherits AppPage
+@inject StaffService Staff
+@inject SettingsService Settings
+
+<Page Of="this" Title="Employees">
+    <Heading>Employees</Heading>
+    <ChildContent>
+        <Grid Id="employees-list" Items="_list">
+            <Header><th>Code</th><th>Name</th><th>Branch</th><th>Role</th><th>Active</th></Header>
+            <Row Context="e">
+                <tr>
+                    <td><button class="link" @onclick="() => Act(() => Edit(e))">@e.Code</button></td><td>@e.Last, @e.First</td><td>@e.BranchName</td><td>@e.RoleName</td>
+                    <td><input type="checkbox" checked="@e.Active" disabled /></td>
+                </tr>
+            </Row>
+        </Grid>
+        <h2><span id="employees-mode">@(_id == 0 ? "Add employee" : "Edit employee")</span></h2>
+        Code <input id="employees-code" @bind="_code" style="width:70px" maxlength="10" /> First <input id="employees-first" @bind="_first" maxlength="40" /> Last <input id="employees-last" @bind="_last" maxlength="40" />
+        <Choice Id="employees-branch" Options="_branches" @bind-Value="_branch" />
+        <select id="employees-role" @bind="_role"><option value="C">Counter</option><option value="M">Manager</option><option value="A">Admin</option></select>
+        <input type="checkbox" id="employees-active" @bind="_active" /><label for="employees-active">Active</label>
+        <button id="employees-save" @onclick="() => Act(Save)">Save</button>
+    </ChildContent>
+</Page>
+
+@code {
+    private List<Employee> _list = [];
+    private List<(int, string)> _branches = [];
+    private int _id, _branch;
+    private string _code = "", _first = "", _last = "", _role = "C";
+    private bool _active = true;
+
+    protected override async Task Load()
+    {
+        var branches = await Settings.Branches();
+        _branches = Choice.Of(branches, all: false);
+        _branch = branches[0].Id;
+        _list = await Staff.List();
+    }
+
+    private void Edit(Employee e) =>
+        (_id, _code, _first, _last, _branch, _role, _active) = (e.Id, e.Code, e.First, e.Last, e.BranchId, e.Role, e.Active);
+
+    private async Task Save()
+    {
+        await Staff.Save(User, _id, _code, _first, _last, _branch, _role, _active);
+        _id = 0;
+        _code = _first = _last = "";
+        _list = await Staff.List();
+    }
+}

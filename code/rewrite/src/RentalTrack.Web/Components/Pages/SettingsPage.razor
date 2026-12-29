@@ -1,0 +1,52 @@
+@page "/settings"
+@rendermode Live
+@attribute [Authorize(Roles = "A")]
+@attribute [SendOthersTo("/")]
+@inherits AppPage
+@inject SettingsService Settings
+
+<Page Of="this" Title="Settings">
+    <Heading>Settings</Heading>
+    <ChildContent>
+        <Grid Id="settings-list" Items="_list">
+            <Header><th>Setting</th><th>Value</th><th></th></Header>
+            <Row Context="s">
+                <tr @key="s.Key">
+                    <td>@s.Key</td>
+                    @if (s.Key == _editing)
+                    {
+                        <td><input @bind="_value" /></td>
+                        <td><button class="link" @onclick="() => Act(Save)">Update</button> <button class="link" @onclick='() => Act(() => { _editing = ""; })'>Cancel</button></td>
+                    }
+                    else
+                    {
+                        <td>@s.Value</td>
+                        <td><button class="link" @onclick="() => Act(() => { (_editing, _value) = (s.Key, s.Value); })">Edit</button></td>
+                    }
+                </tr>
+            </Row>
+        </Grid>
+    </ChildContent>
+</Page>
+
+@code {
+    private List<Setting> _list = [];
+    private string _editing = "", _value = "";
+
+    protected override async Task Load() => _list = await Settings.List();
+
+    private async Task Save()
+    {
+        try
+        {
+            await Settings.Save(User, _editing, _value);
+            _editing = "";
+            Ok = "Saved.";
+            await Load();
+        }
+        catch (RuleException ex)
+        {
+            Ok = ex.Message; // green, as it always was
+        }
+    }
+}

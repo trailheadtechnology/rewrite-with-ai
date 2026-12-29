@@ -1,0 +1,44 @@
+@page "/reports/rentals-out"
+@rendermode Live
+@inherits AppPage
+@inject ReportService Reports
+@inject SettingsService Settings
+
+<Page Of="this" Title="Rentals Out">
+    <Heading>Rentals Out</Heading>
+    <ChildContent>
+        Branch <Choice Id="out-branch" Options="_branches" @bind-Value="_branch" Changed="() => React(Pick)" />
+        <span id="out-count">@_list.Count lines</span>
+        <br /><br />
+        <Grid Id="out-list" Items="_list">
+            <Header><th>Rental</th><th>Customer</th><th>Equipment</th><th>Qty Out</th><th>Start</th><th>Due</th><th class="num">Amount</th></Header>
+            <Row Context="r">
+                <tr>
+                    <td><a href="/rentals/@r.RentalId">@r.RentalNo</a></td><td>@r.CustName</td><td>@r.Equipment</td><td>@r.QtyOut</td>
+                    <td>@Fmt.Date(r.Start)</td><td>@Fmt.Date(r.Due)</td><td class="num">@Fmt.Usd(r.Amount)</td>
+                </tr>
+            </Row>
+            <Footer><tr><td></td><td></td><td></td><td></td><td></td><td></td><td class="num">@Fmt.Money(_list.Sum(r => r.Amount))</td></tr></Footer>
+        </Grid>
+    </ChildContent>
+</Page>
+
+@code {
+    [SupplyParameterFromQuery] private int? Branch { get; set; }
+    private int _branch;
+    private List<(int, string)> _branches = [];
+    private List<RentalOut> _list = [];
+
+    protected override async Task Load()
+    {
+        _branches = Choice.Of(await Settings.Branches(), all: true);
+        _branch = Branch ?? Memory.ReportBranch;
+        _list = await Reports.RentalsOut(_branch);
+    }
+
+    private async Task Pick()
+    {
+        Memory.ReportBranch = _branch;
+        _list = await Reports.RentalsOut(_branch);
+    }
+}

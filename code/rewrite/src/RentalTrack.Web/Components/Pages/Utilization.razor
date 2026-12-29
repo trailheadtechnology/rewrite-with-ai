@@ -1,0 +1,31 @@
+@page "/reports/utilization"
+@rendermode Live
+@inherits AppPage
+@inject ReportService Reports
+@inject SettingsService Settings
+
+<Page Of="this" Title="Utilization">
+    <Heading>Utilization</Heading>
+    <ChildContent>
+        <p>As of @Fmt.Date(_today)</p>
+        <Grid Id="utilization-list" Items="_list">
+            <Header><th>Category</th><th>Equipment</th><th>Owned</th><th>On Hand</th><th>Out or in Shop</th><th>Utilization</th><th>Rentals, 90 days</th></Header>
+            <Row Context="u">
+                <tr style="@(u.Busy ? "background:#fff4cc" : null)">
+                    <td>@u.Category</td><td>@u.Equipment</td><td>@u.Owned</td><td>@u.OnHand</td><td>@u.Out</td><td>@u.UsedText</td><td>@u.Rentals90</td>
+                </tr>
+            </Row>
+        </Grid>
+    </ChildContent>
+</Page>
+
+@code {
+    private DateTime _today;
+    private List<EquipmentUse> _list = [];
+
+    protected override async Task Load()
+    {
+        _today = await Settings.Today();
+        _list = await Reports.Utilization();
+    }
+}

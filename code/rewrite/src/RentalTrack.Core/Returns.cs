@@ -27,7 +27,7 @@ public sealed class ReturnLine(OpenItem item)
     public decimal Fee { get; set; }
 }
 
-/// <summary>A return being filled in. What's out is read when it's opened, and isn't checked again. See question 9.</summary>
+/// <summary>A return being filled in. What's out is read when it's opened, and isn't checked again.</summary>
 public sealed record ReturnForm(int RentalId, string RentalNo, string CustName, DateTime Start, DateTime Due, List<ReturnLine> Lines)
 {
     public string Date { get; set; } = "";

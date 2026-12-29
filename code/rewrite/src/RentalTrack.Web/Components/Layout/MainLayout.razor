@@ -21,16 +21,8 @@
     <a href="/reports/rentals-out">Rentals Out</a>
     <a href="/reports/overdue">Overdue</a>
     <a href="/reports/utilization">Utilization</a>
-    @if (_user?.IsManager == true)
-    {
-        <a href="/reports/revenue">Revenue</a>
-        <a href="/reports/aging">Aging</a>
-    }
-    @if (_user?.IsAdmin == true)
-    {
-        <a href="/settings">Settings</a>
-        <a href="/employees">Employees</a>
-    }
+    @if (_user?.IsManager == true) { <a href="/reports/revenue">Revenue</a> <a href="/reports/aging">Aging</a> }
+    @if (_user?.IsAdmin == true) { <a href="/settings">Settings</a> <a href="/employees">Employees</a> }
 </div>
 <div id="main">@Body</div>
 

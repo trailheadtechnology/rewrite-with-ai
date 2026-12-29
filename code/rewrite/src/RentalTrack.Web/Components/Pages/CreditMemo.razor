@@ -1,0 +1,35 @@
+@page "/invoices/{Id:int}/credit"
+@rendermode Live
+@attribute [Authorize(Roles = "M,A")]
+@attribute [SendOthersTo("/invoices/{id}")]
+@inherits AppPage
+@inject InvoiceService Invoices
+
+<Page Of="this" Title="Credit Memo">
+    <Heading>Credit Memo for <span id="credit-invoice">@_form.InvoiceNo</span></Heading>
+    <ChildContent>
+        <table class="frm">
+            <tr><td class="lbl">Balance</td><td><span id="credit-balance">@Fmt.Money(_form.Balance)</span></td></tr>
+            <tr><td class="lbl">Credit amount</td><td><input id="credit-amount" @bind="_form.Amount" /></td></tr>
+            <tr><td class="lbl">Reason</td><td><input id="credit-reason" @bind="_form.Reason" style="width:300px" maxlength="200" /></td></tr>
+        </table>
+        <button id="credit-save" @onclick="() => Act(Save)">Issue Credit</button> <a href="/invoices/@Id">Back</a>
+    </ChildContent>
+</Page>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private CreditForm _form = null!;
+
+    protected override async Task Load()
+    {
+        if (await Invoices.Get(Id) is { IsOpen: true } i) _form = new(Id, i.InvoiceNo, i.Balance);
+        else Go($"/invoices/{Id}");
+    }
+
+    private async Task Save()
+    {
+        await Invoices.Credit(User, _form);
+        Go($"/invoices/{Id}");
+    }
+}

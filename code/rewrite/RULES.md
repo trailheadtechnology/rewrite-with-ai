@@ -27,6 +27,8 @@ How to read it:
 | A11 | "Today" is the BusinessDate setting, not the clock. If the setting is missing, it's the server's date. | `01:252-258` | `Classes/Globals.vb:3-5`, and `fnBizDate()` throughout the SQL | High |
 | A12 | The app remembers some things for each signed-in user: last branch on Home, last customer, last customer name search, last tab on Rentals, and the report dates and branch. | `Global.asax.vb:4-7` | `Default.aspx.vb:7,31`, `CustomerEdit.aspx.vb:47`, `CustomerSearch.aspx.vb:6,17,33`, `Rentals.aspx.vb:16,43`, `Classes/ReportFilter.vb:7-16`, `PaymentEntry.aspx.vb:12,29`, `RentalNew.aspx.vb:26,69` | High |
 | A13 | The rental and invoice being worked on are also remembered per user, not per browser tab. Two rentals open in two tabs share one memory, so a button in the first tab acts on the rental opened last. | `RentalView.aspx.vb:5` | `RentalReturn.aspx.vb:17,66,91`, `RentalExtend.aspx.vb:30`, `DamageCharge.aspx.vb:54`, `InvoiceView.aspx.vb:5`, `CreditMemo.aspx.vb:25`, `Maintenance.aspx.vb:25,37`, `EquipmentEdit.aspx.vb:6` | High |
+| A14 | Pressing Enter in a box clicks the first button on the page. In the new contact, new note and transfer boxes it clicks the button next to them instead. | `CustomerEdit.aspx:30`, `:36`, `InventoryAdjust.aspx:18` | Every page with a button, because the browser does it | High. Found in stage 3 |
+| A15 | Text with `<` followed by a letter, such as `<long>`, is refused with a server error page. | Built in to ASP.NET, and on because no page turns it off | Every page with a box | High. Found in stage 2 |
 
 ## Writing a rental
 

@@ -1,0 +1,30 @@
+@* A list to pick from. *@
+<select id="@Id" value="@Value" disabled="@Disabled" @onchange="Pick">
+    @foreach (var (value, text) in Options)
+    {
+        <option @key="value" value="@value">@text</option>
+    }
+</select>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public IEnumerable<(int Value, string Text)> Options { get; set; } = [];
+    [Parameter] public int Value { get; set; }
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+    /// <summary>For lists that make the page react.</summary>
+    [Parameter] public EventCallback Changed { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+
+    private async Task Pick(ChangeEventArgs e)
+    {
+        await ValueChanged.InvokeAsync(int.Parse(e.Value!.ToString()!));
+        await Changed.InvokeAsync();
+    }
+
+    /// <summary>Branches, with "All branches" first if asked.</summary>
+    public static List<(int, string)> Of(List<Branch> branches, bool all) =>
+        [.. all ? [(0, "All branches")] : Array.Empty<(int, string)>(), .. branches.Select(b => (b.Id, b.Name))];
+
+    public static List<(int, string)> Of(List<Category> categories, bool all) =>
+        [.. all ? [(0, "All categories")] : Array.Empty<(int, string)>(), .. categories.Select(c => (c.Id, c.Name))];
+}

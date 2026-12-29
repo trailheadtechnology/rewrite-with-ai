@@ -1,0 +1,78 @@
+@page "/rentals/{Id:int}/damage"
+@rendermode Live
+@inherits AppPage
+@inject RentalService Rentals
+@inject DamageService Damage
+
+<Page Of="this" Title="Damage">
+    <Heading>Damage on <span id="damage-no">@_rentalNo</span></Heading>
+    <ChildContent>
+        <table class="frm">
+            <tr><td class="lbl">Equipment</td><td><Choice Id="damage-item" Options="_items" @bind-Value="_item" /></td></tr>
+            <tr><td class="lbl">Type</td><td><Choice Id="damage-type" Options="_types.Select(t => (t.Id, t.Descr))" @bind-Value="_type" Changed="() => React(PickType)" /></td></tr>
+            <tr><td class="lbl">Repair cost</td><td><input id="damage-cost" @bind="_cost" /> <button id="damage-calc" @onclick="() => Act(Calculate)">Calculate</button> <span id="damage-charge">@_charge</span></td></tr>
+            <tr><td class="lbl">Notes</td><td><input id="damage-notes" @bind="_notes" style="width:350px" maxlength="300" /></td></tr>
+        </table>
+        <button id="damage-add" @onclick="() => Act(Add)">Add Charge</button>
+        <h2>Charges</h2>
+        <Grid Id="damage-list" Items="_charges" Columns="6">
+            <Empty>None.</Empty>
+            <Header><th>Equipment</th><th>Type</th><th>Repair Cost</th><th>Charge</th><th>Notes</th><th></th></Header>
+            <Row Context="d">
+                <tr>
+                    <td>@d.Equipment</td><td>@d.Type</td><td>@Fmt.Usd(d.RepairCost)</td><td>@Fmt.Usd(d.Charge)</td><td>@d.Notes</td>
+                    <td><button class="link" @onclick="() => Act(() => Delete(d.Id))">Delete</button></td>
+                </tr>
+            </Row>
+        </Grid>
+        <p><a href="/rentals/@Id">Back to rental</a></p>
+    </ChildContent>
+</Page>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private string _rentalNo = "", _cost = "", _notes = "", _charge = "";
+    private int _item, _type;
+    private List<(int, string)> _items = [];
+    private List<DamageType> _types = [];
+    private List<DamageCharge> _charges = [];
+
+    protected override async Task Load()
+    {
+        if (await Rentals.Get(Id) is not { CanHaveDamage: true } r)
+        {
+            Go($"/rentals/{Id}");
+            return;
+        }
+        _rentalNo = r.RentalNo;
+        var items = await Rentals.Items(Id);
+        _items = items.ConvertAll(i => (i.Id, i.Descr));
+        _item = items[0].Id;
+        _types = await Damage.Types();
+        _type = _types[0].Id;
+        await PickType();
+        _charges = await Damage.List(Id);
+    }
+
+    private Task PickType()
+    {
+        _cost = Fmt.Plain(_types.First(t => t.Id == _type).DefaultCost);
+        _charge = "";
+        return Task.CompletedTask;
+    }
+
+    private void Calculate() => _charge = "Customer charge " + Fmt.Money(DamageService.Preview(_cost));
+
+    private async Task Add()
+    {
+        await Damage.Add(User, Id, _item, _type, _cost, _notes);
+        _notes = _charge = "";
+        _charges = await Damage.List(Id);
+    }
+
+    private async Task Delete(int id)
+    {
+        await Damage.Delete(id);
+        _charges = await Damage.List(Id);
+    }
+}

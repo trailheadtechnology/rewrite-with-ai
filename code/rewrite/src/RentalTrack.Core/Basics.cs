@@ -78,6 +78,11 @@ public static class Round
     /// <summary>To the cent, with half a cent going up. Discounts, tax and damage.</summary>
     public static decimal HalfUp(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
 
-    /// <summary>To the cent, with half a cent going to the even cent. Late fees only. See question 5.</summary>
+    /// <summary>To the cent, with half a cent going to the even cent. Late fees only.</summary>
     public static decimal HalfEven(decimal v) => Math.Round(v, 2, MidpointRounding.ToEven);
+}
+
+internal static class Text
+{
+    public static string? OrNull(this string s) => s == "" ? null : s;
 }

@@ -35,7 +35,6 @@ a.box:hover { border-color: #3a6ea5; }
 .tabs .link { display: inline-block; padding: 6px 16px; background: #dbe5f0; border: 1px solid #b8c4d2; border-bottom: none; text-decoration: none; color: #234a75; margin-right: 3px; }
 .tabs .link.on { background: #3a6ea5; color: #fff; font-weight: bold; }
 .hold { color: red; }
-input, select, textarea { font-family: inherit; font-size: inherit; }
 #blazor-error-ui { display: none; background: #ffe9e9; border: 1px solid #b00000; padding: 8px 14px; margin: 12px; }
 #components-reconnect-modal { padding: 16px 24px; border: 1px solid #b8c4d2; }
 #components-reconnect-modal p, #components-reconnect-modal button { display: none; }

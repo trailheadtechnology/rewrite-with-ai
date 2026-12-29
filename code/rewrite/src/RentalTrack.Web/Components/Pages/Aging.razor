@@ -1,0 +1,65 @@
+@page "/reports/aging"
+@rendermode Live
+@attribute [Authorize(Roles = "M,A")]
+@attribute [SendOthersTo("/")]
+@inherits AppPage
+@inject ReportService Reports
+@inject SettingsService Settings
+
+<Page Of="this" Title="A/R Aging">
+    <Heading>A/R Aging</Heading>
+    <ChildContent>
+        As of <DateBox Id="aging-asof" @bind-Value="_asOf" /> <button id="aging-run" @onclick="() => Act(Run)">Run</button>
+        <br /><br />
+        @if (_customer != "")
+        {
+            <h2><span id="aging-detail-title">@_customer</span></h2>
+            <Grid Id="aging-detail" Items="_detail">
+                <Header><th>Invoice</th><th>Date</th><th>Due</th><th>Days Past Due</th><th>Balance</th></Header>
+                <Row Context="i"><tr><td><a href="/invoices/@i.Id">@i.InvoiceNo</a></td><td>@Fmt.Date(i.Date)</td><td>@Fmt.Date(i.Due)</td><td>@i.DaysPast</td><td>@Fmt.Usd(i.Balance)</td></tr></Row>
+            </Grid>
+        }
+        <br />
+        <Grid Id="aging-list" Items="_list">
+            <Header><th>Customer</th><th>Current</th><th>1-30</th><th>31-60</th><th>Over 60</th><th>Total</th></Header>
+            <Row Context="a">
+                <tr>
+                    <td><button class="link" @onclick="() => Act(() => Show(a))">@a.CustName</button></td><td>@Fmt.Usd(a.Current)</td><td>@Fmt.Usd(a.To30)</td><td>@Fmt.Usd(a.To60)</td>
+                    <td style="@(a.Over60 > 0 ? "color:#b00000" : null)">@Fmt.Usd(a.Over60)</td><td>@Fmt.Usd(a.Total)</td>
+                </tr>
+            </Row>
+            <Footer>
+                <tr>
+                    <td>Total</td><td>@Fmt.Money(_list.Sum(a => a.Current))</td><td>@Fmt.Money(_list.Sum(a => a.To30))</td><td>@Fmt.Money(_list.Sum(a => a.To60))</td>
+                    <td>@Fmt.Money(_list.Sum(a => a.Over60))</td><td>@Fmt.Money(_list.Sum(a => a.Total))</td>
+                </tr>
+            </Footer>
+        </Grid>
+    </ChildContent>
+</Page>
+
+@code {
+    private string _asOf = "", _customer = "";
+    private List<AgingRow> _list = [];
+    private List<AgingInvoice> _detail = [];
+
+    private DateTime AsOf => Typed.Date(_asOf) ?? throw new RuleException("Enter a valid date.");
+
+    protected override async Task Load()
+    {
+        _asOf = Fmt.DateBox(await Settings.Today());
+        await Run();
+    }
+
+    private async Task Run()
+    {
+        _customer = "";
+        _list = await Reports.Aging(User, AsOf);
+    }
+
+    private async Task Show(AgingRow row)
+    {
+        _detail = await Reports.AgingDetail(User, row.CustomerId, AsOf);
+        _customer = row.CustName;
+    }
+}

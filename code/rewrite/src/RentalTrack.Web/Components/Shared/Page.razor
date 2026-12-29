@@ -1,4 +1,5 @@
 @* The frame around every page: heading, messages, then the page itself once it has its data. *@
+<PageTitle>@Title</PageTitle>
 @if (Of.Ready)
 {
     <div data-seq="@Of.Seq">
@@ -8,10 +9,11 @@
         @ChildContent
     </div>
 }
-<PageTitle>RentalTrack</PageTitle>
 
 @code {
     [Parameter, EditorRequired] public AppPage Of { get; set; } = null!;
+    /// <summary>On the browser tab.</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter, EditorRequired] public RenderFragment Heading { get; set; } = null!;
     [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
 }

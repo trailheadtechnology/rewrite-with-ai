@@ -1,12 +1,71 @@
 @page "/"
 @rendermode Live
 @inherits AppPage
+@inject ReportService Reports
+@inject RentalService Rentals
+@inject SettingsService Settings
 
-<Page Of="this">
+<Page Of="this" Title="Home">
     <Heading>Home</Heading>
-    <ChildContent></ChildContent>
+    <ChildContent>
+        <a class="box" href="/reports/rentals-out?branch=@Memory.HomeBranch">Open rentals<b>@_counts.OpenRentals</b></a><a class="box" href="/reports/overdue?branch=@Memory.HomeBranch" style="@(_counts.Overdue > 0 ? "background:#ffe9e9" : null)">Overdue<b>@_counts.Overdue</b></a><a class="box" href="/invoicing">To invoice<b>@_counts.ToInvoice</b></a>@if (User.IsManager) {<a class="box" href="/reports/aging">Open A/R<b>@Fmt.Money(_counts.OpenAr)</b></a>}<a class="box" href="/shop">In shop<b>@_counts.InShop</b></a>
+        <div>
+            Find rental or customer:
+            <input id="home-find" @bind="_find" />
+            <button id="home-go" @onclick="() => Act(Find)">Go</button>
+            &nbsp; Branch:
+            <Choice Id="home-branch" Options="_branches" @bind-Value="Memory.HomeBranch" Changed="() => React(LoadBranch)" />
+        </div>
+        @if (_found != null)
+        {
+            <Grid Id="home-found" Items="_found" Columns="4">
+                <Empty>No rentals found. To look up a customer, use <a href="/customers">Customers</a>.</Empty>
+                <Header><th>Rental</th><th>Customer</th><th>Due</th><th>Status</th></Header>
+                <Row Context="r"><tr><td><a href="/rentals/@r.Id">@r.RentalNo</a></td><td>@r.CustName</td><td>@Fmt.Date(r.Due)</td><td>@r.StatusCd</td></tr></Row>
+            </Grid>
+        }
+        <h2>Due by tomorrow</h2>
+        <Grid Id="home-due" Items="_due" Columns="5">
+            <Empty>Nothing due.</Empty>
+            <Header><th>Rental</th><th>Customer</th><th>Phone</th><th>Due</th><th>Days Late</th></Header>
+            <Row Context="r">
+                <tr class="@(r.DaysLate > 0 ? "late" : null)">
+                    <td><a href="/rentals/@r.Id">@r.RentalNo</a></td><td>@r.CustName</td><td>@r.Phone</td><td>@Fmt.Date(r.Due)</td><td>@(r.DaysLate > 0 ? r.DaysLate : "")</td>
+                </tr>
+            </Row>
+        </Grid>
+        <h2>Recent activity</h2>
+        @foreach (var a in _activity) { <div>@Fmt.Date(a.Date) - @a.Text</div> }
+    </ChildContent>
 </Page>
 
 @code {
-    protected override Task Load() => Task.CompletedTask;
+    private string _find = "";
+    private DashCounts _counts = null!;
+    private List<(int, string)> _branches = [];
+    private List<FoundRental>? _found;
+    private List<DueRental> _due = [];
+    private List<Activity> _activity = [];
+
+    protected override async Task Load()
+    {
+        _branches = Choice.Of(await Settings.Branches(), all: true);
+        await LoadBranch();
+    }
+
+    private async Task LoadBranch()
+    {
+        _counts = await Reports.Counts(Memory.HomeBranch);
+        _due = await Rentals.DueByTomorrow(Memory.HomeBranch);
+        _activity = await Reports.RecentActivity();
+    }
+
+    private async Task Find()
+    {
+        var text = _find.Trim();
+        if (text == "") return;
+        if (!text.StartsWith("R-", StringComparison.OrdinalIgnoreCase)) _found = await Rentals.Find(text);
+        else if (await Rentals.IdByNumber(text) is { } id) Go($"/rentals/{id}");
+        else Err = "Rental not found.";
+    }
 }

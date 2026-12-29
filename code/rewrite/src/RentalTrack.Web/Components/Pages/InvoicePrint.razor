@@ -1,0 +1,53 @@
+@page "/invoices/{Id:int}/print"
+@layout PrintLayout
+@inject InvoiceService Invoices
+@inject SettingsService Settings
+@inject NavigationManager Nav
+
+<PageTitle>Invoice</PageTitle>
+@if (_i != null)
+{
+    <div style="width:680px;margin:20px auto">
+        <div class="noprint" style="float:right"><a href="javascript:window.print()">Print</a></div>
+        <h1>@_company</h1>
+        @_to.Branch<br />@_to.BranchAddress, @_to.BranchCity, @_to.BranchState<br />@_to.BranchPhone
+        <h2>INVOICE @_i.InvoiceNo</h2>
+        <table class="frm" style="width:100%"><tr>
+            <td><b>Bill to</b><br />@_to.CustName<br />@_to.Address<br />@_to.City, @_to.State @_to.Zip</td>
+            <td>Date: @Fmt.Date(_i.Date)<br />Due: @Fmt.Date(_i.Due)<br />Rental: @_i.RentalNo<br />PO: @_i.Po</td>
+        </tr></table>
+        <table id="print-lines" class="grid">
+            <tr><th>Description</th><th>Qty</th><th class="num">Amount</th></tr>
+            @foreach (var l in _lines) { <tr><td>@l.Descr</td><td>@l.Qty</td><td class="num">@Fmt.Money(l.Amount)</td></tr> }
+        </table>
+        <table id="print-totals" class="totals" style="float:right">
+            <tr><td>Subtotal</td><td class="num">@Fmt.Money(_i.Rental + _i.Late + _i.Damage)</td></tr>
+            <tr><td>Discount</td><td class="num">@Fmt.Money(-_i.Discount)</td></tr>
+            <tr><td>Tax</td><td class="num">@Fmt.Money(_i.Tax)</td></tr>
+            <tr><td>Paid</td><td class="num">@Fmt.Money(-_i.Paid)</td></tr>
+            <tr><td><b>Amount due</b></td><td class="num"><b>@Fmt.Money(_i.Balance)</b></td></tr>
+        </table>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private Invoice? _i;
+    private BillTo _to = null!;
+    private List<InvoiceLine> _lines = [];
+    private string _company = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _i = await Invoices.Get(Id);
+        if (_i == null)
+        {
+            Nav.NavigateTo("/rentals");
+            return;
+        }
+        _to = await Invoices.BillTo(Id);
+        _lines = await Invoices.Lines(Id);
+        _company = await Settings.Get("CompanyName");
+        await Invoices.MarkPrinted(Id);
+    }
+}

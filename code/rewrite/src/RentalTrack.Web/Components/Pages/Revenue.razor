@@ -1,0 +1,55 @@
+@page "/reports/revenue"
+@rendermode Live
+@attribute [Authorize(Roles = "M,A")]
+@attribute [SendOthersTo("/")]
+@inherits AppPage
+@inject ReportService Reports
+@inject SettingsService Settings
+
+<Page Of="this" Title="Revenue">
+    <Heading>Revenue</Heading>
+    <ChildContent>
+        From <DateBox Id="revenue-from" @bind-Value="_from" /> to <DateBox Id="revenue-to" @bind-Value="_to" />
+        Branch <Choice Id="revenue-branch" Options="_branches" @bind-Value="_branch" />
+        <button id="revenue-run" @onclick="() => Act(Run)">Run</button>
+        <br /><br />
+        <table id="revenue-list" class="grid">
+            <tr><th>Month</th><th>Invoices</th><th class="num">Rental</th><th class="num">Discount</th><th class="num">Late Fees</th><th class="num">Damage</th><th class="num">Tax</th><th class="num">Total</th></tr>
+            @foreach (var m in _list)
+            {
+                <tr>
+                    <td>@Fmt.Culture.DateTimeFormat.GetMonthName(m.Month) @m.Year</td><td>@m.Invoices</td>
+                    <td class="num">@Fmt.Money(m.Rental)</td><td class="num">@Fmt.Money(m.Discount)</td><td class="num">@Fmt.Money(m.Late)</td>
+                    <td class="num">@Fmt.Money(m.Damage)</td><td class="num">@Fmt.Money(m.Tax)</td><td class="num">@Fmt.Money(m.Total)</td>
+                </tr>
+            }
+            <tr>
+                <td colspan="2"><b>Total</b></td>
+                <td class="num"><b>@Fmt.Money(_list.Sum(m => m.Rental))</b></td><td class="num"><b>@Fmt.Money(_list.Sum(m => m.Discount))</b></td><td class="num"><b>@Fmt.Money(_list.Sum(m => m.Late))</b></td>
+                <td class="num"><b>@Fmt.Money(_list.Sum(m => m.Damage))</b></td><td class="num"><b>@Fmt.Money(_list.Sum(m => m.Tax))</b></td><td class="num"><b>@Fmt.Money(_list.Sum(m => m.Total))</b></td>
+            </tr>
+        </table>
+    </ChildContent>
+</Page>
+
+@code {
+    private string _from = "", _to = "";
+    private int _branch;
+    private List<(int, string)> _branches = [];
+    private List<RevenueMonth> _list = [];
+
+    protected override async Task Load()
+    {
+        _branches = Choice.Of(await Settings.Branches(), all: true);
+        var month = await Reports.ThisMonth();
+        (_from, _to, _branch) = (Fmt.DateBox(Memory.ReportFrom ?? month.From), Fmt.DateBox(Memory.ReportTo ?? month.To), Memory.ReportBranch);
+        await Run();
+    }
+
+    private async Task Run()
+    {
+        if (Typed.Date(_from) is not { } from || Typed.Date(_to) is not { } to) throw new RuleException("Enter valid dates.");
+        (Memory.ReportFrom, Memory.ReportTo, Memory.ReportBranch) = (from, to, _branch);
+        _list = await Reports.Revenue(User, from, to, _branch);
+    }
+}

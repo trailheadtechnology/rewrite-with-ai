@@ -1,0 +1,51 @@
+@page "/equipment"
+@rendermode Live
+@inherits AppPage
+@inject EquipmentService Equipment
+@inject CategoryService Categories
+
+<Page Of="this" Title="Equipment">
+    <Heading>Equipment</Heading>
+    <ChildContent>
+        <Choice Id="equiplist-category" Options="_categories" @bind-Value="_category" />
+        <input id="equiplist-find" @bind="_find" />
+        <input type="checkbox" id="equiplist-inactive" @bind="_inactive" /><label for="equiplist-inactive">Show inactive</label>
+        <button id="equiplist-go" @onclick="() => Act(Search)">Search</button>
+        @if (User.IsManager) { <text>&nbsp; </text><a href="/equipment/new">Add equipment</a><text> | </text><a href="/equipment/categories">Categories and rates</a><text> | </text><a href="/equipment/inventory">Adjust inventory</a> }
+        <br /><br />
+        <Grid Id="equiplist-list" Items="_list" Columns="@(User.IsManager ? 8 : 7)">
+            <Empty>No equipment found.</Empty>
+            <Header><th>Code</th><th>Description</th><th>Category</th><th>Daily</th><th>Weekly</th><th>Owned</th><th>On Hand</th>@if (User.IsManager) { <th></th> }</Header>
+            <Row Context="e">
+                <tr style="@(e.Active ? null : "color:#999")">
+                    <td><a href="/equipment/@e.Id">@e.Code</a></td><td>@e.Descr</td><td>@e.Category</td><td>@Fmt.Usd(e.Daily)</td><td>@Fmt.Usd(e.Weekly)</td><td>@e.Owned</td>
+                    <td style="@(e.OnHand == 0 ? "background:#ffd9d9" : null)">@e.OnHand</td>
+                    @if (User.IsManager) { <td><button class="link" @onclick="() => Act(() => Switch(e))">@(e.Active ? "Deactivate" : "Reactivate")</button></td> }
+                </tr>
+            </Row>
+        </Grid>
+    </ChildContent>
+</Page>
+
+@code {
+    private int _category;
+    private string _find = "";
+    private bool _inactive;
+    private List<(int, string)> _categories = [];
+    private List<EquipmentRow> _list = [];
+
+    protected override async Task Load()
+    {
+        _categories = Choice.Of(await Categories.List(), all: true);
+        await Search();
+    }
+
+    private async Task Search() => _list = await Equipment.List(_category, _find, _inactive);
+
+    private async Task Switch(EquipmentRow e)
+    {
+        if (e.Active) await Equipment.Deactivate(User, e.Id);
+        else await Equipment.Reactivate(User, e.Id);
+        await Search();
+    }
+}

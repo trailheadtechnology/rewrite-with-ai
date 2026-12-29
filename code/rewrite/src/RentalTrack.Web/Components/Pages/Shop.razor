@@ -1,0 +1,76 @@
+@page "/shop"
+@rendermode Live
+@inherits AppPage
+@inject ShopService Orders
+@inject SettingsService Settings
+
+<Page Of="this" Title="Shop">
+    <Heading>Shop</Heading>
+    <ChildContent>
+        <table><tr>
+            <td><input type="radio" id="shop-open" name="shop" checked="@_open" @onchange="() => React(() => Show(true))" /><label for="shop-open">Open</label></td>
+            <td><input type="radio" id="shop-closed" name="shop" checked="@(!_open)" @onchange="() => React(() => Show(false))" /><label for="shop-closed">Closed</label></td>
+        </tr></table>
+        <Grid Id="shop-list" Items="_list" Columns="@(_open ? 7 : 6)">
+            <Empty>None.</Empty>
+            <Header><th>Opened</th><th>Equipment</th><th>Branch</th><th>Qty</th><th>Work</th><th>Cost</th>@if (_open) { <th></th> }</Header>
+            <Row Context="o">
+                <tr>
+                    <td>@Fmt.Date(o.Opened)</td><td>@o.Equipment</td><td>@o.Branch</td><td>@o.Qty</td><td>@o.Work</td><td>@(o.Cost is { } c ? Fmt.Usd(c) : "")</td>
+                    @if (_open) { <td><button class="link" @onclick="() => Act(() => { _closing = o; })">Close</button></td> }
+                </tr>
+            </Row>
+        </Grid>
+        @if (_closing != null)
+        {
+            <h2>Close order: <span id="shop-closing">@_closing.Equipment, @_closing.Work</span></h2>
+            <text>Cost </text><input id="shop-cost" @bind="_cost" /><text> </text><button id="shop-close" @onclick="() => Act(Close)">Close Order</button>
+        }
+        <h2>Send to shop</h2>
+        <Choice Id="shop-equipment" Options="_equipment" @bind-Value="_pick" />
+        <Choice Id="shop-branch" Options="_branches" @bind-Value="_branch" />
+        Qty <input id="shop-qty" @bind="_qty" style="width:40px" /> Work <input id="shop-work" @bind="_work" style="width:250px" maxlength="200" />
+        <button id="shop-send" @onclick="() => Act(Send)">Open Order</button>
+    </ChildContent>
+</Page>
+
+@code {
+    private bool _open = true;
+    private List<ShopOrder> _list = [];
+    private ShopOrder? _closing;
+    private string _cost = "", _qty = "1", _work = "";
+    private int _pick, _branch;
+    private List<(int, string)> _equipment = [], _branches = [];
+
+    protected override async Task Load()
+    {
+        var equipment = await Orders.Equipment();
+        _equipment = equipment.ConvertAll(e => (e.Id, e.Name));
+        _pick = equipment[0].Id;
+        _branches = Choice.Of(await Settings.Branches(), all: false);
+        _branch = User.BranchId;
+        _list = await Orders.List(_open);
+    }
+
+    private async Task Show(bool open)
+    {
+        _open = open;
+        _closing = null;
+        _list = await Orders.List(_open);
+    }
+
+    private async Task Close()
+    {
+        await Orders.Close(_closing!.Id, _cost);
+        _closing = null;
+        _cost = "";
+        _list = await Orders.List(_open);
+    }
+
+    private async Task Send()
+    {
+        await Orders.Send(_pick, _branch, _qty, _work);
+        _work = "";
+        _list = await Orders.List(_open);
+    }
+}

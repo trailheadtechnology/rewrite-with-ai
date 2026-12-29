@@ -1,0 +1,72 @@
+@page "/equipment/inventory"
+@rendermode Live
+@attribute [Authorize(Roles = "M,A")]
+@attribute [SendOthersTo("/equipment")]
+@inherits AppPage
+@inject StockService Stock
+@inject EquipmentService Equipment
+@inject SettingsService Settings
+
+<Page Of="this" Title="Adjust Inventory">
+    <Heading>Adjust Inventory</Heading>
+    <ChildContent>
+        Equipment <Choice Id="inventory-equipment" Options="_equipment" @bind-Value="_pick" Changed="() => React(ShowStock)" />
+        <Grid Id="inventory-stock" Items="_stock">
+            <Header><th>Branch</th><th>Owned</th><th>On Hand</th></Header>
+            <Row Context="s"><tr><td>@s.Branch</td><td>@s.Owned</td><td>@s.OnHand</td></tr></Row>
+        </Grid>
+        <h2>Adjust</h2>
+        Branch <Choice Id="inventory-branch" Options="_branches" @bind-Value="_branch" /> Change (+/-) <input id="inventory-change" @bind="_change" style="width:50px" /> Reason <input id="inventory-reason" @bind="_reason" maxlength="100" />
+        <button id="inventory-adjust" @onclick="() => Act(Adjust)">Adjust</button>
+        <h2>Transfer</h2>
+        <div data-enter="inventory-transfer">
+            From <Choice Id="inventory-from" Options="_branches" @bind-Value="_from" /> to <Choice Id="inventory-to" Options="_branches" @bind-Value="_to" /> Qty <input id="inventory-qty" @bind="_qty" style="width:50px" />
+            <button id="inventory-transfer" @onclick="() => Act(Transfer)">Transfer</button>
+        </div>
+        <h2>Recent changes</h2>
+        <Grid Id="inventory-log" Items="_log" Columns="5">
+            <Empty>None.</Empty>
+            <Header><th>Date</th><th>Branch</th><th>Change</th><th>Reason</th><th>Rental</th></Header>
+            <Row Context="l"><tr><td>@Fmt.Date(l.Date)</td><td>@l.Branch</td><td>@l.Change</td><td>@l.Reason</td><td>@l.RentalNo</td></tr></Row>
+        </Grid>
+    </ChildContent>
+</Page>
+
+@code {
+    private int _pick, _branch, _from, _to;
+    private string _change = "", _reason = "", _qty = "";
+    private List<(int, string)> _equipment = [], _branches = [];
+    private List<BranchStock> _stock = [];
+    private List<StockChange> _log = [];
+
+    protected override async Task Load()
+    {
+        var equipment = await Stock.Equipment();
+        _equipment = equipment.ConvertAll(e => (e.Id, e.Name));
+        _pick = equipment[0].Id;
+        var branches = await Settings.Branches();
+        _branches = Choice.Of(branches, all: false);
+        _branch = _from = _to = branches[0].Id;
+        await ShowStock();
+    }
+
+    private async Task ShowStock()
+    {
+        _stock = await Equipment.Stock(_pick);
+        _log = await Stock.Log(_pick);
+    }
+
+    private async Task Adjust()
+    {
+        await Stock.Adjust(User, _pick, _branch, _change, _reason);
+        Ok = "Adjusted.";
+        await ShowStock();
+    }
+
+    private async Task Transfer()
+    {
+        await Stock.Transfer(User, _pick, _from, _to, _qty);
+        Ok = "Transferred.";
+        await ShowStock();
+    }
+}

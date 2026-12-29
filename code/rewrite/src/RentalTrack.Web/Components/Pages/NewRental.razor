@@ -1,0 +1,62 @@
+@page "/rentals/new"
+@rendermode Live
+@inherits AppPage
+@inject NewRentalService NewRentals
+@inject CustomerService Customers
+@inject SettingsService Settings
+
+<Page Of="this" Title="New Rental">
+    <Heading>New Rental - Customer and Dates</Heading>
+    <ChildContent>
+        <table class="frm">
+            <tr>
+                <td class="lbl">Customer</td>
+                <td>
+                    <Choice Id="new-customer" Options="_customers" @bind-Value="_form.CustomerId" Changed="() => React(ShowCredit)" />
+                    <span id="new-credit">@if (_credit != null) { <text>Credit used @Fmt.Money(_credit.Used) of @Fmt.Money(_credit.Limit)</text> @if (_credit.OnHold) { <b class="hold">ON HOLD</b> } }</span>
+                </td>
+            </tr>
+            <tr><td class="lbl">Branch</td><td><Choice Id="new-branch" Options="_branches" @bind-Value="_form.BranchId" /></td></tr>
+            <tr><td class="lbl">Start date</td><td><DateBox Id="new-start" @bind-Value="_form.Start" /></td></tr>
+            <tr><td class="lbl">Due date</td><td><DateBox Id="new-due" @bind-Value="_form.Due" /></td></tr>
+            <tr><td class="lbl">PO number</td><td><input id="new-po" @bind="_form.Po" maxlength="30" /></td></tr>
+            <tr><td class="lbl">Notes</td><td><textarea id="new-notes" @bind="_form.Notes" rows="3" cols="50"></textarea></td></tr>
+        </table>
+        <button id="new-next" @onclick="() => Act(Next)">Next &gt;</button>
+    </ChildContent>
+</Page>
+
+@code {
+    [SupplyParameterFromQuery] private string? Back { get; set; }
+    private readonly NewRentalForm _form = new();
+    private Credit? _credit;
+    private List<(int, string)> _customers = [], _branches = [];
+
+    protected override async Task Load()
+    {
+        _customers = [(0, "-- select --"), .. (await Customers.Choices()).Select(c => (c.Id, c.Name))];
+        _branches = Choice.Of(await Settings.Branches(), all: false);
+        if (Back == "1" && Memory.Cart is { } c)
+        {
+            (_form.CustomerId, _form.BranchId, _form.Po, _form.Notes) = (c.CustomerId, c.BranchId, c.Po, c.Notes);
+            (_form.Start, _form.Due) = (Fmt.DateBox(c.Start), Fmt.DateBox(c.Due));
+        }
+        else
+        {
+            Memory.Cart = null;
+            var today = await Settings.Today();
+            (_form.CustomerId, _form.BranchId) = (Memory.CustomerId, User.BranchId);
+            (_form.Start, _form.Due) = (Fmt.DateBox(today), Fmt.DateBox(today.AddDays(1)));
+        }
+        await ShowCredit();
+    }
+
+    private async Task ShowCredit() => _credit = _form.CustomerId == 0 ? null : await NewRentals.Credit(_form.CustomerId);
+
+    private async Task Next()
+    {
+        Memory.Cart = await NewRentals.Begin(User, _form, Memory.Cart);
+        Memory.CustomerId = Memory.Cart.CustomerId;
+        Go("/rentals/new/items");
+    }
+}

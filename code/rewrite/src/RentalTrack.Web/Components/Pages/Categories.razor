@@ -1,0 +1,74 @@
+@page "/equipment/categories"
+@rendermode Live
+@attribute [Authorize(Roles = "M,A")]
+@attribute [SendOthersTo("/equipment")]
+@inherits AppPage
+@inject CategoryService CategoryList
+
+<Page Of="this" Title="Categories">
+    <Heading>Categories and Rates</Heading>
+    <ChildContent>
+        <Grid Id="categories-list" Items="_list" Columns="6">
+            <Header><th>Category</th><th>Daily</th><th>Weekly</th><th>Late Fee %</th><th></th><th></th></Header>
+            <Row Context="c">
+                <tr @key="c.Id">
+                    @if (c.Id == _editing)
+                    {
+                        <td><input @bind="_eName" /></td><td><input @bind="_eDaily" /></td><td><input @bind="_eWeekly" /></td><td><input @bind="_eLate" style="width:50px" /></td>
+                        <td><button class="link" @onclick="() => Act(Update)">Update</button> <button class="link" @onclick="() => Act(() => { _editing = 0; })">Cancel</button></td>
+                    }
+                    else
+                    {
+                        <td>@c.Name</td><td>@Fmt.Plain(c.Daily)</td><td>@Fmt.Plain(c.Weekly)</td><td>@c.LateFeeText</td>
+                        <td><button class="link" @onclick="() => Act(() => Edit(c))">Edit</button> <button class="link" @onclick="() => Act(() => Delete(c.Id))">Delete</button></td>
+                    }
+                    <td><button class="link" @onclick="() => Act(() => Apply(c.Id))">Apply rates to equipment</button></td>
+                </tr>
+            </Row>
+        </Grid>
+        <h2>Add category</h2>
+        Name <input id="categories-name" @bind="_name" maxlength="50" /> Daily <input id="categories-daily" @bind="_daily" style="width:70px" /> Weekly <input id="categories-weekly" @bind="_weekly" style="width:70px" /> Late fee % <input id="categories-latefee" @bind="_late" style="width:50px" />
+        <button id="categories-add" @onclick="() => Act(Add)">Add</button>
+    </ChildContent>
+</Page>
+
+@code {
+    private List<Category> _list = [];
+    private string _name = "", _daily = "", _weekly = "", _late = "5";
+    private int _editing;
+    private string _eName = "", _eDaily = "", _eWeekly = "", _eLate = "";
+
+    protected override async Task Load() => _list = await CategoryList.List();
+
+    private void Edit(Category c)
+    {
+        _editing = c.Id;
+        (_eName, _eDaily, _eWeekly, _eLate) = (c.Name, Fmt.Plain(c.Daily), Fmt.Plain(c.Weekly), c.LateFeeText);
+    }
+
+    private async Task Update()
+    {
+        await CategoryList.Update(User, _editing, _eName, _eDaily, _eWeekly, _eLate);
+        _editing = 0;
+        await Load();
+    }
+
+    private async Task Delete(int id)
+    {
+        await CategoryList.Delete(User, id);
+        await Load();
+    }
+
+    private async Task Apply(int id)
+    {
+        await CategoryList.ApplyRates(User, id);
+        Err = "Rates applied."; // red, as it always was
+    }
+
+    private async Task Add()
+    {
+        await CategoryList.Add(User, _name, _daily, _weekly, _late);
+        _name = "";
+        await Load();
+    }
+}

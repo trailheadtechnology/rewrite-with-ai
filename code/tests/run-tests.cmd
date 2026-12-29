@@ -17,7 +17,7 @@ if /i "%~1"=="old" (
     for /f "usebackq delims=" %%m in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe`) do set MSB=%%m
     call "%%MSB%%" ..\legacy\RentalTrack.sln /nologo /v:q /p:Configuration=Debug || exit /b 1
 ) else (
-    dotnet build ..\rewrite\RentalTrack.slnx -c Release -v q --nologo || exit /b 1
+    call ..\rewrite\build.cmd || exit /b 1
 )
 dotnet build RentalTrack.Tests -v q --nologo || exit /b 1
 RentalTrack.Tests\bin\Debug\net10.0\RentalTrack.Tests.exe %3 %4 %5 %6 %7 %8 %9

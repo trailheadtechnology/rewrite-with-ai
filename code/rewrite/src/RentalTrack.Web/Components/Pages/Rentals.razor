@@ -1,0 +1,115 @@
+@page "/rentals"
+@rendermode Live
+@inherits AppPage
+@inject RentalService RentalList
+@inject CustomerService CustomerList
+@inject InvoiceService InvoiceList
+
+<Page Of="this" Title="Rentals">
+    <Heading>Rentals</Heading>
+    <ChildContent>
+        <div class="tabs">
+            <button id="rentals-tab-rentals" class="link @On("R")" @onclick='() => Tab("R")'>Rentals</button>
+            <button id="rentals-tab-customers" class="link @On("C")" @onclick='() => Tab("C")'>Customers</button>
+            <button id="rentals-tab-invoices" class="link @On("I")" @onclick='() => Tab("I")'>Invoices</button>
+        </div>
+        <div>
+            Search: <input id="rentals-search" @bind="_search" />
+            @if (Memory.RentalsTab == "R")
+            {
+                <select id="rentals-status" @bind="_status" @bind:after="() => React(Search)">
+                    <option value="">All</option>
+                    @foreach (var s in _statuses) { <option value="@s.Code">@s.Descr</option> }
+                </select>
+            }
+            <button id="rentals-go" @onclick="() => Act(Search)">Search</button>
+        </div>
+        <br />
+        @switch (Memory.RentalsTab)
+        {
+            case "C":
+                <Grid Id="rentals-customers" Items="Shown(_customers)" Columns="5">
+                    <Empty>No customers found.</Empty>
+                    <Header><th>Customer</th><th>Number</th><th>City</th><th>Phone</th><th>Status</th></Header>
+                    <Row Context="c"><tr><td><a href="/customers/@c.Id">@c.Name</a></td><td>@c.No</td><td>@c.City</td><td>@c.Phone</td><td>@c.StatusCd</td></tr></Row>
+                    <Footer><Pager Columns="5" Count="_customers.Count" Current="Page" OnPage="Turn" /></Footer>
+                </Grid>
+                break;
+            case "I":
+                <Grid Id="rentals-invoices" Items="Shown(_invoices)" Columns="7">
+                    <Empty>No invoices found.</Empty>
+                    <Header><th>Invoice</th><th>Customer</th><th>Rental</th><th>Date</th><th class="num">Total</th><th class="num">Balance</th><th>Status</th></Header>
+                    <Row Context="i">
+                        <tr>
+                            <td><a href="/invoices/@i.Id">@i.InvoiceNo</a></td><td>@i.CustName</td><td>@i.RentalNo</td><td>@Fmt.Date(i.Date)</td>
+                            <td class="num">@Fmt.Usd(i.Total)</td><td class="num">@Fmt.Usd(i.Balance)</td><td>@i.StatusCd</td>
+                        </tr>
+                    </Row>
+                    <Footer><Pager Columns="7" Count="_invoices.Count" Current="Page" OnPage="Turn" /></Footer>
+                </Grid>
+                break;
+            default:
+                <Grid Id="rentals-list" Items="Shown(_rentals)" Columns="4">
+                    <Empty>No rentals found.</Empty>
+                    <Header><th>Rental</th><th>Customer</th><th>Equipment</th><th>Due</th></Header>
+                    <Row Context="r">
+                        <tr class="@(r.Late ? "late" : null)">
+                            <td><a href="/rentals/@r.Id">@r.RentalNo</a></td><td>@r.CustName</td>
+                            <td>@r.Equipment@(r.ItemCount > 1 ? $" (+{r.ItemCount - 1})" : "")</td><td>@r.Due.ToString("MMM d", Fmt.Culture)</td>
+                        </tr>
+                    </Row>
+                    <Footer><Pager Columns="4" Count="_rentals.Count" Current="Page" OnPage="Turn" /></Footer>
+                </Grid>
+                break;
+        }
+    </ChildContent>
+</Page>
+
+@code {
+    private string _search = "", _status = "O";
+    private List<RentalStatus> _statuses = [];
+    private List<RentalRow> _rentals = [];
+    private List<CustomerRow> _customers = [];
+    private List<InvoiceRow> _invoices = [];
+    private readonly Dictionary<string, int> _pages = [];
+
+    private int Page => _pages.GetValueOrDefault(Memory.RentalsTab);
+    private string On(string tab) => Memory.RentalsTab == tab ? "on" : "";
+
+    private List<T> Shown<T>(List<T> all)
+    {
+        _pages[Memory.RentalsTab] = Pager.Fit(Page, all.Count);
+        return all.Skip(Page * Pager.Size).Take(Pager.Size).ToList();
+    }
+
+    protected override async Task Load()
+    {
+        _statuses = await RentalList.Statuses();
+        await LoadTab();
+    }
+
+    private async Task LoadTab()
+    {
+        if (Memory.RentalsTab == "C") _customers = await CustomerList.Search(_search);
+        else if (Memory.RentalsTab == "I") _invoices = await InvoiceList.List(_search);
+        else _rentals = await RentalList.List(_status, _search);
+    }
+
+    private Task Tab(string tab) => Act(() =>
+    {
+        Memory.RentalsTab = tab;
+        return LoadTab();
+    });
+
+    private Task Search()
+    {
+        _pages.Clear();
+        return LoadTab();
+    }
+
+    private Task Turn(int page) => Act(() =>
+    {
+        _pages[Memory.RentalsTab] = page;
+        return LoadTab();
+    });
+}

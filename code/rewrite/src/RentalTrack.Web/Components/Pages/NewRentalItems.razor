@@ -1,0 +1,64 @@
+@page "/rentals/new/items"
+@rendermode Live
+@inherits AppPage
+@inject NewRentalService NewRentals
+@inject CategoryService Categories
+
+<Page Of="this" Title="New Rental">
+    <Heading>New Rental - Equipment</Heading>
+    <ChildContent>
+        <span id="items-heading">@_cart.CustName, @Fmt.Date(_cart.Start) to @Fmt.Date(_cart.Due)</span>
+        <h2>Add equipment</h2>
+        <Choice Id="items-category" Options="_categories" @bind-Value="_category" Changed="() => React(LoadEquipment)" />
+        <Choice Id="items-equipment" Options="_equipment" @bind-Value="_pick" />
+        Qty <input id="items-qty" @bind="_qty" style="width:40px" />
+        <button id="items-add" @onclick="() => Act(() => NewRentals.Add(_cart, _pick, _qty))">Add</button>
+        <h2>On this rental</h2>
+        <Grid Id="items-list" Items="_cart.Items" Columns="6">
+            <Empty>No equipment added yet.</Empty>
+            <Header><th>Equipment</th><th>Qty</th><th>Daily</th><th>Weekly</th><th class="num">Amount</th><th></th></Header>
+            <Row Context="i">
+                <tr>
+                    <td>@i.Descr</td><td>@i.Qty</td><td>@Fmt.Usd(i.Daily)</td><td>@Fmt.Usd(i.Weekly)</td><td class="num">@Fmt.Usd(_cart.Amount(i))</td>
+                    <td><button class="link" @onclick="() => Act(() => { _cart.Items.Remove(i); })">Remove</button></td>
+                </tr>
+            </Row>
+            <Footer><tr><td></td><td></td><td></td><td></td><td class="num">@Fmt.Money(_cart.Total)</td><td></td></tr></Footer>
+        </Grid>
+        <br />
+        <button id="items-back" @onclick='() => Act(() => Go("/rentals/new?back=1"))'>&lt; Back</button>
+        <button id="items-next" @onclick="() => Act(Next)">Next &gt;</button>
+    </ChildContent>
+</Page>
+
+@code {
+    private RentalCart _cart = null!;
+    private int _category, _pick;
+    private string _qty = "1";
+    private List<(int, string)> _categories = [], _equipment = [];
+
+    protected override async Task Load()
+    {
+        if (Memory.Cart is not { } cart)
+        {
+            Go("/rentals/new");
+            return;
+        }
+        _cart = cart;
+        _categories = Choice.Of(await Categories.List(), all: true);
+        await LoadEquipment();
+    }
+
+    private async Task LoadEquipment()
+    {
+        var list = await NewRentals.Equipment(_cart.BranchId, _category);
+        _equipment = list.ConvertAll(e => (e.Id, $"{e.Descr} - {Fmt.Money(e.Daily)}/day ({e.OnHand} avail)"));
+        _pick = list.FirstOrDefault()?.Id ?? 0;
+    }
+
+    private void Next()
+    {
+        if (_cart.Items.Count == 0) throw new RuleException("Add at least one piece of equipment.");
+        Go("/rentals/new/confirm");
+    }
+}

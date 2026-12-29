@@ -1,0 +1,48 @@
+@page "/rentals/new/confirm"
+@rendermode Live
+@inherits AppPage
+@inject NewRentalService NewRentals
+
+<Page Of="this" Title="New Rental">
+    <Heading>New Rental - Confirm</Heading>
+    <ChildContent>
+        <table id="confirm-details" class="frm">
+            <tr><td class="lbl">Customer</td><td>@_cart.CustName</td></tr>
+            <tr><td class="lbl">Dates</td><td>@Fmt.Date(_cart.Start) to @Fmt.Date(_cart.Due) (@_cart.Days days)</td></tr>
+            @if (_cart.Po != "") { <tr><td class="lbl">PO</td><td>@_cart.Po</td></tr> }
+        </table>
+        <table id="confirm-lines" class="grid">
+            <tr><th>Equipment</th><th>Qty</th><th class="num">Amount</th></tr>
+            @foreach (var i in _cart.Items) { <tr><td>@i.Descr</td><td>@i.Qty</td><td class="num">@Fmt.Money(_cart.Amount(i))</td></tr> }
+            <tr><td colspan="2"><b>Total before tax</b></td><td class="num"><b>@Fmt.Money(_cart.Total)</b></td></tr>
+        </table>
+        <br />
+        <button id="confirm-back" @onclick='() => Act(() => Go("/rentals/new/items"))'>&lt; Back</button>
+        <button id="confirm-create" @onclick="() => Act(Create)">Create Rental</button>
+    </ChildContent>
+</Page>
+
+@code {
+    private RentalCart _cart = null!;
+
+    protected override Task Load()
+    {
+        if (Memory.Cart is { } cart) _cart = cart;
+        else Go("/rentals/new");
+        return Task.CompletedTask;
+    }
+
+    private async Task Create()
+    {
+        // It was already created or replaced in another tab
+        if (Memory.Cart != _cart)
+        {
+            Go("/rentals/new");
+            return;
+        }
+        var id = await NewRentals.Create(User, _cart);
+        Memory.Cart = null;
+        Memory.Flash = "Rental created.";
+        Go($"/rentals/{id}");
+    }
+}

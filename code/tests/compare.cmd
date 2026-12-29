@@ -10,7 +10,7 @@ if "%~1"=="" (
 set RENTALTRACK_PICTURES=%~f1
 set RENTALTRACK_COMPARE=%~2
 cd /d "%~dp0"
-dotnet build ..\rewrite\RentalTrack.slnx -c Release -v q --nologo || exit /b 1
+call ..\rewrite\build.cmd || exit /b 1
 dotnet build RentalTrack.Tests -v q --nologo || exit /b 1
 set RENTALTRACK_APP=old
 RentalTrack.Tests\bin\Debug\net10.0\RentalTrack.Tests.exe -explicit only

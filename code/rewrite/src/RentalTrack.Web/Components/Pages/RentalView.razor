@@ -1,0 +1,116 @@
+@page "/rentals/{Id:int}"
+@rendermode Live
+@inherits AppPage
+@inject RentalService Rentals
+@inject InvoiceService Invoices
+@inject DamageService Damage
+@inject SettingsService Settings
+
+<Page Of="this" Title="Rental">
+    <Heading>Rental <span id="rental-no">@_r.RentalNo</span></Heading>
+    <ChildContent>
+        <table class="frm">
+            <tr><td class="lbl">Customer</td><td><a id="rental-customer" href="/customers/@_r.CustomerId">@_r.CustName</a></td><td class="lbl">Status</td><td><span id="rental-status">@_r.Status</span></td></tr>
+            <tr><td class="lbl">Branch</td><td><span id="rental-branch">@_r.Branch</span></td><td class="lbl">Written by</td><td><span id="rental-emp">@_r.WrittenBy</span></td></tr>
+            <tr>
+                <td class="lbl">Start</td><td><span id="rental-start">@Fmt.Date(_r.Start)</span></td>
+                <td class="lbl">Due</td><td><span id="rental-due">@Fmt.Date(_r.Due) @if (_late > 0) { <span class="hold">@_late days late</span> }</span></td>
+            </tr>
+            <tr><td class="lbl">Returned</td><td><span id="rental-returned">@Fmt.Date(_r.Returned)</span></td><td class="lbl">Invoice</td><td>@if (_invoice is { } i) { <a id="rental-invoice" href="/invoices/@i.Id">@i.No</a> }</td></tr>
+            <tr><td class="lbl">Rental amount</td><td><span id="rental-amount">@Fmt.Money(_r.Amount)</span></td><td class="lbl">Late fee</td><td><span id="rental-latefee">@Fmt.Money(_r.LateFee)</span></td></tr>
+            <tr><td class="lbl">Damage</td><td><span id="rental-damage">@Fmt.Money(_r.Damage)</span></td><td class="lbl">PO</td><td><input id="rental-po" @bind="_po" maxlength="30" /> <button id="rental-po-save" @onclick="() => Act(SavePo)">Save PO</button></td></tr>
+            <tr><td class="lbl">Notes</td><td colspan="3"><textarea id="rental-notes" @bind="_notes" rows="2" cols="60"></textarea> <button id="rental-notes-save" @onclick="() => Act(SaveNotes)">Save Notes</button></td></tr>
+        </table>
+        @if (_r.IsOpen)
+        {
+            <button id="rental-btn-return" @onclick='() => Act(() => Go($"/rentals/{Id}/return"))'>Return</button>
+            <button id="rental-btn-extend" @onclick='() => Act(() => Go($"/rentals/{Id}/extend"))'>Extend</button>
+        }
+        @if (_r.CanHaveDamage) { <button id="rental-btn-damage" @onclick='() => Act(() => Go($"/rentals/{Id}/damage"))'>Damage</button> }
+        @if (_r.IsReturned) { <button id="rental-btn-invoice" @onclick='() => Act(() => Go($"/invoicing/{Id}"))'>Invoice</button> }
+        @if (_r.CanWaiveLateFee(User)) { <button id="rental-btn-waive" @onclick="() => Act(Waive)">Waive Late Fee</button> }
+        @if (_r.IsOpen) { <button id="rental-btn-cancel" data-confirm="Cancel this rental?" @onclick="() => Act(Cancel)">Cancel Rental</button> }
+        <h2>Equipment</h2>
+        <Grid Id="rental-items" Items="_items">
+            <Header><th>Code</th><th>Equipment</th><th>Qty</th><th>Returned</th><th>Daily</th><th>Weekly</th><th>Amount</th><th>Late Fee</th></Header>
+            <Row Context="i">
+                <tr>
+                    <td>@i.Code</td><td>@i.Descr</td><td>@i.Qty</td><td>@i.ReturnedQty</td>
+                    <td>@Fmt.Usd(i.Daily)</td><td>@Fmt.Usd(i.Weekly)</td><td>@Fmt.Usd(i.Amount)</td><td>@Fmt.Usd(i.LateFee)</td>
+                </tr>
+            </Row>
+        </Grid>
+        @if (_extensions.Count > 0)
+        {
+            <h2>Extensions</h2>
+            <Grid Id="rental-extensions" Items="_extensions">
+                <Header><th>Date</th><th>From</th><th>To</th><th>By</th><th>Reason</th></Header>
+                <Row Context="x"><tr><td>@Fmt.Date(x.Date)</td><td>@Fmt.Date(x.From)</td><td>@Fmt.Date(x.To)</td><td>@x.By</td><td>@x.Reason</td></tr></Row>
+            </Grid>
+        }
+        @if (_damage.Count > 0)
+        {
+            <h2>Damage</h2>
+            <Grid Id="rental-damages" Items="_damage">
+                <Header><th>Equipment</th><th>Damage</th><th>Charge</th><th>Notes</th></Header>
+                <Row Context="d"><tr><td>@d.Equipment</td><td>@d.Type</td><td>@Fmt.Usd(d.Charge)</td><td>@d.Notes</td></tr></Row>
+            </Grid>
+        }
+    </ChildContent>
+</Page>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private Rental _r = null!;
+    private int _late;
+    private string _po = "", _notes = "";
+    private (int Id, string No)? _invoice;
+    private List<RentalItem> _items = [];
+    private List<Extension> _extensions = [];
+    private List<DamageCharge> _damage = [];
+
+    protected override async Task Load()
+    {
+        if (await Rentals.Get(Id) is not { } r)
+        {
+            Go("/rentals");
+            return;
+        }
+        if (!Ready) Ok = Memory.TakeFlash();
+        _r = r;
+        (_po, _notes) = (r.Po, r.Notes);
+        _late = r.DaysLate(await Settings.Today());
+        _invoice = await Invoices.ForRental(Id);
+        _items = await Rentals.Items(Id);
+        _extensions = await Rentals.Extensions(Id);
+        _damage = await Damage.List(Id);
+    }
+
+    private async Task SavePo()
+    {
+        await Rentals.SavePo(Id, _po);
+        Ok = "Saved.";
+        await Load();
+    }
+
+    private async Task SaveNotes()
+    {
+        await Rentals.SaveNotes(Id, _notes);
+        Ok = "Saved.";
+        await Load();
+    }
+
+    private async Task Waive()
+    {
+        await Rentals.WaiveLateFee(User, Id);
+        Ok = "Late fee waived.";
+        await Load();
+    }
+
+    private async Task Cancel()
+    {
+        await Rentals.Cancel(Id);
+        Ok = "Rental cancelled.";
+        await Load();
+    }
+}

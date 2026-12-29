@@ -1,0 +1,44 @@
+@page "/reports/overdue"
+@rendermode Live
+@inherits AppPage
+@inject ReportService Reports
+@inject SettingsService Settings
+
+<Page Of="this" Title="Overdue Rentals">
+    <Heading>Overdue Rentals</Heading>
+    <ChildContent>
+        Branch <Choice Id="overdue-branch" Options="_branches" @bind-Value="_branch" Changed="() => React(Pick)" />
+        <br /><br />
+        <Grid Id="overdue-list" Items="_list" Columns="8">
+            <Empty>Nothing overdue.</Empty>
+            <Header><th>Rental</th><th>Customer</th><th>Phone</th><th>Equipment</th><th>Qty</th><th>Due</th><th>Days Late</th><th class="num">Est. Late Fee</th></Header>
+            <Row Context="r">
+                <tr>
+                    <td><a href="/rentals/@r.RentalId">@r.RentalNo</a></td><td>@r.CustName</td><td>@r.Phone</td><td>@r.Equipment</td><td>@r.Qty</td>
+                    <td>@Fmt.Date(r.Due)</td><td>@r.DaysLate</td><td class="num">@Fmt.Money(r.LateFee)</td>
+                </tr>
+            </Row>
+            <Footer><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="num">@Fmt.Money(_list.Sum(r => r.LateFee))</td></tr></Footer>
+        </Grid>
+    </ChildContent>
+</Page>
+
+@code {
+    [SupplyParameterFromQuery] private int? Branch { get; set; }
+    private int _branch;
+    private List<(int, string)> _branches = [];
+    private List<OverdueItem> _list = [];
+
+    protected override async Task Load()
+    {
+        _branches = Choice.Of(await Settings.Branches(), all: true);
+        _branch = Branch ?? Memory.ReportBranch;
+        _list = await Reports.Overdue(_branch);
+    }
+
+    private async Task Pick()
+    {
+        Memory.ReportBranch = _branch;
+        _list = await Reports.Overdue(_branch);
+    }
+}

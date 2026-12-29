@@ -1,0 +1,72 @@
+@page "/payments"
+@rendermode Live
+@inherits AppPage
+@inject PaymentService PaymentsDue
+@inject CustomerService Customers
+
+<Page Of="this" Title="Payments">
+    <Heading>Enter Payment</Heading>
+    <ChildContent>
+        Customer <Choice Id="payments-customer" Options="_customers" @bind-Value="_customer" Changed="() => React(PickCustomer)" />
+        <h2>Open invoices</h2>
+        <Grid Id="payments-open" Items="_open" Columns="5">
+            <Empty>No open invoices.</Empty>
+            <Header><th>Invoice</th><th>Due</th><th>Total</th><th>Balance</th><th>Pay</th></Header>
+            <Row Context="i">
+                <tr @key="i">
+                    <td><a href="/invoices/@i.Id">@i.InvoiceNo</a></td><td>@Fmt.Date(i.Due)</td><td>@Fmt.Usd(i.Total)</td><td>@Fmt.Usd(i.Balance)</td>
+                    <td><input @bind="i.Pay" style="width:80px" /></td>
+                </tr>
+            </Row>
+        </Grid>
+        <p>
+            Method <select id="payments-method" @bind="_method">@foreach (var m in PaymentService.Methods) { <option>@m</option> }</select>
+            Ref <input id="payments-ref" @bind="_ref" maxlength="30" />
+            <button id="payments-post" @onclick="() => Act(Post)">Post Payment</button>
+        </p>
+        <h2>Recent payments</h2>
+        <Grid Id="payments-recent" Items="_recent" Columns="5">
+            <Empty>None.</Empty>
+            <Header><th>Date</th><th>Invoice</th><th>Amount</th><th>Method</th><th>Ref</th></Header>
+            <Row Context="p"><tr><td>@Fmt.Date(p.Date)</td><td><a href="/invoices/@p.InvoiceId">@p.InvoiceNo</a></td><td>@Fmt.Usd(p.Amount)</td><td>@p.Method</td><td>@p.Ref</td></tr></Row>
+        </Grid>
+    </ChildContent>
+</Page>
+
+@code {
+    [SupplyParameterFromQuery(Name = "customer")] private int? CustomerId { get; set; }
+    private int _customer;
+    private string _method = PaymentService.Methods[0], _ref = "";
+    private List<(int, string)> _customers = [];
+    private List<OpenInvoice> _open = [];
+    private List<RecentPayment> _recent = [];
+
+    protected override async Task Load()
+    {
+        var all = await Customers.Choices();
+        _customers = all.ConvertAll(c => (c.Id, c.Name));
+        var wanted = CustomerId ?? Memory.CustomerId;
+        _customer = (all.Find(c => c.Id == wanted) ?? all[0]).Id;
+        await LoadInvoices();
+    }
+
+    private async Task LoadInvoices()
+    {
+        _open = await PaymentsDue.Open(_customer);
+        _recent = await PaymentsDue.Recent(_customer);
+    }
+
+    private Task PickCustomer()
+    {
+        Memory.CustomerId = _customer;
+        return LoadInvoices();
+    }
+
+    private async Task Post()
+    {
+        await PaymentsDue.Post(User, _open, _method, _ref);
+        Ok = "Payment posted.";
+        _ref = "";
+        await LoadInvoices();
+    }
+}

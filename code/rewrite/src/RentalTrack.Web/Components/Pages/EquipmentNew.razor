@@ -1,0 +1,7 @@
+@page "/equipment/new"
+@rendermode Live
+@attribute [Authorize(Roles = "M,A")]
+@attribute [SendOthersTo("/equipment")]
+
+@* The same page as existing equipment, but only managers can open it *@
+<EquipmentEdit Id="0" />

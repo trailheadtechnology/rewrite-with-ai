@@ -1,0 +1,27 @@
+@* The row of page numbers under a long list, ten at a time. *@
+@if (Pages > 1)
+{
+    <tr class="pager"><td colspan="@Columns"><table><tr>
+        @if (First > 0) { <td><button class="link" @onclick="() => OnPage.InvokeAsync(First - 1)">...</button></td> }
+        @for (var i = First; i < Math.Min(First + 10, Pages); i++)
+        {
+            var page = i;
+            <td>@if (page == Current) { <span>@(page + 1)</span> } else { <button class="link" @onclick="() => OnPage.InvokeAsync(page)">@(page + 1)</button> }</td>
+        }
+        @if (First + 10 < Pages) { <td><button class="link" @onclick="() => OnPage.InvokeAsync(First + 10)">...</button></td> }
+    </tr></table></td></tr>
+}
+
+@code {
+    public const int Size = 20;
+    [Parameter, EditorRequired] public int Columns { get; set; }
+    [Parameter, EditorRequired] public int Count { get; set; }
+    /// <summary>Counted from 0.</summary>
+    [Parameter, EditorRequired] public int Current { get; set; }
+    [Parameter] public EventCallback<int> OnPage { get; set; }
+    private int Pages => (Count + Size - 1) / Size;
+    private int First => Current / 10 * 10;
+
+    /// <summary>The page to show, or the last one if the list got shorter.</summary>
+    public static int Fit(int page, int count) => Math.Clamp(page, 0, Math.Max(0, (count - 1) / Size));
+}

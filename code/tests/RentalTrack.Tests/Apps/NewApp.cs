@@ -10,17 +10,16 @@ public sealed class NewApp(IPage page, string baseUrl, AppFixture fx) : RentalAp
 {
     public static Process Start(string codeRoot, int port, string server)
     {
-        var web = Path.Combine(codeRoot, "rewrite", "src", "RentalTrack.Web");
-        var dll = Path.Combine(web, "bin", "Release", "net10.0", "RentalTrack.Web.dll");
-        if (!File.Exists(dll))
-            throw new InvalidOperationException("The new app isn't built. Run code\\tests\\run-tests.cmd new, which builds it first.");
-        var psi = new ProcessStartInfo("dotnet", $"\"{dll}\" --urls http://localhost:{port} --contentRoot \"{web}\"")
+        // The same copy that start.cmd runs
+        var web = Path.Combine(codeRoot, "rewrite", "publish", "web");
+        var exe = Path.Combine(web, "RentalTrack.Web.exe");
+        if (!File.Exists(exe)) throw new InvalidOperationException("The new app isn't built. Run code\\rewrite\\build.cmd first.");
+        var psi = new ProcessStartInfo(exe, $"--urls http://localhost:{port}")
         {
+            WorkingDirectory = web,
             UseShellExecute = false,
             RedirectStandardOutput = true
         };
-        // Static files are found through the build output unless the app is published, and that needs Development
-        psi.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
         psi.Environment["ConnectionStrings__RentalTrack"] = $"Data Source={server};Initial Catalog=RentalTrack;Integrated Security=True;Encrypt=False";
         var p = Process.Start(psi)!;
         p.OutputDataReceived += (_, e) => { if (e.Data != null) Log.Add(e.Data); };

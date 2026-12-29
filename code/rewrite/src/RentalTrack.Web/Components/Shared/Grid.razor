@@ -1,0 +1,27 @@
+@typeparam T
+@* A table of rows. With no rows it shows the Empty text by itself, or nothing if there isn't one. *@
+@if (Items.Count > 0)
+{
+    <table id="@Id" class="grid">
+        <tr>@Header</tr>
+        @foreach (var item in Items)
+        {
+            @Row(item)
+        }
+        @Footer
+    </table>
+}
+else if (Empty != null)
+{
+    <table id="@Id" class="grid"><tr><td colspan="@Columns">@Empty</td></tr></table>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<T> Items { get; set; } = [];
+    [Parameter] public int Columns { get; set; } = 2;
+    [Parameter, EditorRequired] public RenderFragment Header { get; set; } = null!;
+    [Parameter, EditorRequired] public RenderFragment<T> Row { get; set; } = null!;
+    [Parameter] public RenderFragment? Footer { get; set; }
+    [Parameter] public RenderFragment? Empty { get; set; }
+}

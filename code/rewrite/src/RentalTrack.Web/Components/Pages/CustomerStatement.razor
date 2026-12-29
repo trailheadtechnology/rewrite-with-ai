@@ -1,0 +1,43 @@
+@page "/customers/{Id:int}/statement"
+@rendermode Live
+@inherits AppPage
+@inject CustomerService Customers
+@inject SettingsService Settings
+
+<Page Of="this" Title="Statement">
+    <Heading>Statement - <span id="statement-customer">@_name</span></Heading>
+    <ChildContent>
+        From <DateBox Id="statement-from" @bind-Value="_from" /> to <DateBox Id="statement-to" @bind-Value="_to" /> <button id="statement-run" @onclick="() => Act(Run)">Run</button>
+        <br /><br />
+        <table id="statement-list" class="grid">
+            <tr><th>Date</th><th>Type</th><th>Ref</th><th class="num">Amount</th><th class="num">Balance</th></tr>
+            <tr><td colspan="4">Opening balance</td><td class="num">@Fmt.Money(_s.Opening)</td></tr>
+            @foreach (var l in _s.Lines)
+            {
+                <tr><td>@Fmt.Date(l.Date)</td><td>@l.Type</td><td>@l.Ref</td><td class="num">@Fmt.Money(l.Amount)</td><td class="num">@Fmt.Money(l.Balance)</td></tr>
+            }
+            <tr><td colspan="4"><b>Balance due</b></td><td class="num"><b>@Fmt.Money(_s.BalanceDue)</b></td></tr>
+        </table>
+    </ChildContent>
+</Page>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private string _name = "", _from = "", _to = "";
+    private Statement _s = null!;
+
+    protected override async Task Load()
+    {
+        if (await Customers.Get(Id) is not { } c)
+        {
+            Go("/customers");
+            return;
+        }
+        _name = c.Name;
+        var today = await Settings.Today();
+        (_from, _to) = (Fmt.DateBox(today.AddMonths(-3)), Fmt.DateBox(today));
+        await Run();
+    }
+
+    private async Task Run() => _s = await Customers.Statement(Id, _from, _to);
+}

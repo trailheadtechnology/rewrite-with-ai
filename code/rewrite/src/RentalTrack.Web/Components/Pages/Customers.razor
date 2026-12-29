@@ -1,0 +1,50 @@
+@page "/customers"
+@rendermode Live
+@inherits AppPage
+@inject CustomerService CustomerList
+
+<Page Of="this" Title="Customers">
+    <Heading>Customers</Heading>
+    <ChildContent>
+        Name <input id="customers-name" @bind="_name" />
+        City <input id="customers-city" @bind="_city" />
+        <select id="customers-status" @bind="_status"><option value="">All</option><option value="A">Active</option><option value="H">On hold</option></select>
+        <button id="customers-go" @onclick="() => Act(Search)">Search</button>
+        <button id="customers-new" @onclick='() => Act(() => Go("/customers/new"))'>New Customer</button>
+        <br /><br />
+        <Grid Id="customers-list" Items="_list" Columns="8">
+            <Empty>No matches.</Empty>
+            <Header><th>Number</th><th>Name</th><th>City</th><th>State</th><th>Phone</th><th>Credit Limit</th><th>Status</th><th></th></Header>
+            <Row Context="c">
+                <tr>
+                    <td>@c.No</td><td><a href="/customers/@c.Id">@c.Name</a></td><td>@c.City</td><td>@c.State</td><td>@c.Phone</td><td>@Fmt.UsdWhole(c.CreditLimit)</td>
+                    <td>@if (c.OnHold) { <b class="hold">Hold</b> } else { <text>Active</text> }</td>
+                    <td><button class="link" @onclick="() => Act(() => Rent(c.Id))">New rental</button></td>
+                </tr>
+            </Row>
+        </Grid>
+    </ChildContent>
+</Page>
+
+@code {
+    private string _name = "", _city = "", _status = "";
+    private List<CustomerRow> _list = [];
+
+    protected override Task Load()
+    {
+        _name = Memory.CustomerSearch;
+        return Search();
+    }
+
+    private async Task Search()
+    {
+        Memory.CustomerSearch = _name.Trim();
+        _list = await CustomerList.Search(_name, _city, _status);
+    }
+
+    private void Rent(int id)
+    {
+        Memory.CustomerId = id;
+        Go("/rentals/new");
+    }
+}

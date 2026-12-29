@@ -19,3 +19,9 @@ document.addEventListener("keydown", e => {
     box.focus();
     button.click();
 });
+
+// Buttons with data-confirm ask first. If the answer is no, the click goes no further.
+window.addEventListener("click", e => {
+    const button = e.target.closest?.("[data-confirm]");
+    if (button && !confirm(button.dataset.confirm)) e.stopImmediatePropagation();
+}, true);

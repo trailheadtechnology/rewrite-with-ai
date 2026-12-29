@@ -3,7 +3,7 @@
 @inherits AppPage
 @inject ReturnService Returns
 
-<Page Of="this">
+<Page Of="this" Title="Return">
     <Heading>Return <span id="return-no">@_form.RentalNo</span></Heading>
     <ChildContent>
         <span id="return-info">@_form.CustName, due @Fmt.Date(_form.Due)</span>

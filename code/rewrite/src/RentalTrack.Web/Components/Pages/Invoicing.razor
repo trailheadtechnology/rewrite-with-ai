@@ -1,0 +1,63 @@
+@page "/invoicing"
+@page "/invoicing/{Id:int}"
+@rendermode Live
+@inherits AppPage
+@inject InvoiceService Invoices
+
+<Page Of="this" Title="Create Invoice">
+    <Heading>Create Invoice</Heading>
+    <ChildContent>
+        @if (_draft != null)
+        {
+            <b id="invoicing-heading">@_draft.RentalNo - @_draft.CustName</b>
+            <Grid Id="invoicing-lines" Items="_draft.Lines">
+                <Header><th>Description</th><th>Qty</th><th class="num">Amount</th></Header>
+                <Row Context="l"><tr><td>@l.Descr</td><td>@l.Qty</td><td class="num">@Fmt.Usd(l.Amount)</td></tr></Row>
+            </Grid>
+            <table class="totals">
+                <tr><td>Rental</td><td class="num"><span id="invoicing-rental">@Fmt.Money(_draft.Totals.Rental)</span></td></tr>
+                <tr><td>Discount</td><td class="num"><span id="invoicing-discount">@Fmt.Money(-_draft.Totals.Discount)</span></td></tr>
+                <tr><td>Late fees</td><td class="num"><span id="invoicing-late">@Fmt.Money(_draft.Totals.Late)</span></td></tr>
+                <tr><td>Damage</td><td class="num"><span id="invoicing-damage">@Fmt.Money(_draft.Totals.Damage)</span></td></tr>
+                <tr><td>Tax</td><td class="num"><span id="invoicing-tax">@Fmt.Money(_draft.Totals.Tax)</span></td></tr>
+                <tr><td><b>Total</b></td><td class="num"><b id="invoicing-total">@Fmt.Money(_draft.Totals.Total)</b></td></tr>
+            </table>
+            <button id="invoicing-create" @onclick="() => Act(Create)">Create Invoice</button>
+            <a href="/invoicing">Back to list</a>
+        }
+        else if (Id == null)
+        {
+            <Grid Id="invoicing-ready" Items="_ready" Columns="4">
+                <Empty>Nothing to invoice.</Empty>
+                <Header><th>Rental</th><th>Customer</th><th>Returned</th><th>Charges</th></Header>
+                <Row Context="r"><tr><td><a href="/invoicing/@r.Id">@r.RentalNo</a></td><td>@r.CustName</td><td>@Fmt.Date(r.Returned)</td><td>@Fmt.Money(r.Charges)</td></tr></Row>
+            </Grid>
+        }
+    </ChildContent>
+</Page>
+
+@code {
+    [Parameter] public int? Id { get; set; }
+    private InvoiceDraft? _draft;
+    private List<ReadyRental> _ready = [];
+
+    protected override async Task Load()
+    {
+        if (Id is not { } id)
+        {
+            _ready = await Invoices.Ready();
+            return;
+        }
+        try
+        {
+            _draft = await Invoices.Draft(id);
+            if (_draft == null) Go("/invoicing");
+        }
+        catch (RuleException ex)
+        {
+            Err = ex.Message;
+        }
+    }
+
+    private async Task Create() => Go($"/invoices/{await Invoices.Create(User, _draft!)}");
+}

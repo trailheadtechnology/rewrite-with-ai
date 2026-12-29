@@ -1,0 +1,34 @@
+@page "/rentals/{Id:int}/extend"
+@rendermode Live
+@inherits AppPage
+@inject RentalService Rentals
+
+<Page Of="this" Title="Extend Rental">
+    <Heading>Extend <span id="extend-no">@_form.RentalNo</span></Heading>
+    <ChildContent>
+        <table class="frm">
+            <tr><td class="lbl">Customer</td><td><span id="extend-customer">@_form.CustName</span></td></tr>
+            <tr><td class="lbl">Current due date</td><td><span id="extend-current">@Fmt.Date(_form.Due)</span></td></tr>
+            <tr><td class="lbl">New due date</td><td><DateBox Id="extend-newdue" @bind-Value="_form.NewDue" /></td></tr>
+            <tr><td class="lbl">Reason</td><td><input id="extend-reason" @bind="_form.Reason" style="width:300px" maxlength="200" /></td></tr>
+        </table>
+        <button id="extend-save" @onclick="() => Act(Save)">Save</button> <a href="/rentals/@Id">Back</a>
+    </ChildContent>
+</Page>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private ExtendForm _form = null!;
+
+    protected override async Task Load()
+    {
+        if (await Rentals.Get(Id) is { IsOpen: true } r) _form = new(Id, r.RentalNo, r.CustName, r.Start, r.Due);
+        else Go($"/rentals/{Id}");
+    }
+
+    private async Task Save()
+    {
+        Memory.Flash = $"Rental extended to {Fmt.Date(await Rentals.Extend(User, _form))}.";
+        Go($"/rentals/{Id}");
+    }
+}

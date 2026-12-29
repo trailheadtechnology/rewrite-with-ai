@@ -46,6 +46,8 @@ All times are from the system clock of the machine doing the work.
 - 2026-12-29 12:18:21: Stage 2 finished. 302 tests, all passing on the old app twice in a row.
 - 2026-12-29 12:18:22: Stage 3 started.
 - 2026-12-29 12:26:29: Stage 3 finished. First screen: equipment return.
+- 2026-12-29 12:26:30: Stage 4 started.
+- 2026-12-29 12:49:38: Stage 4 finished. All pages, reports and the nightly job are built.
 
 ## Notes by stage
 
@@ -84,3 +86,12 @@ All times are from the system clock of the machine doing the work.
 - 30 of the 32 return tests passed on the first run on the new page. The other two open the rental and invoicing pages, which come in stage 4.
 - Compared with the old page on the same data, with and without an error, and after a full and a partial return. Words, buttons, boxes and layout are the same. `code\tests\compare.cmd` does this for any page.
 - Trying the pages by hand showed something the tests had missed: in the old app, pressing Enter in a box clicks the first button on the page. The new app now does the same, and there are 2 more tests for it, so 304 in total. Both pass on the old app.
+
+### Stage 4
+
+- `start.cmd` didn't work at first. It ran the app in a way that left out Blazor's own script, so pages stayed empty. The tests hadn't shown it because they started the app in development mode. Now `build.cmd` publishes the app, and the start command, the nightly job and the tests all run that published copy.
+- Spaces between buttons and links were missing, such as "10/14/20265 days late". Fixed for all pages with one Razor setting.
+- Boxes had a different font from the old app, because of a line I'd added to the stylesheet. Removed.
+- Bookmarks to the old "new customer" and "new equipment" pages went to the lists. They now open the new pages.
+- Two rules were added to RULES.md: A14 (the Enter key) and A15 (text that looks like a tag is refused).
+- 67 page states were opened in both apps and compared. The words differ on two, both invoices: the old page leaves `|` marks where a link is hidden, and the new one doesn't.

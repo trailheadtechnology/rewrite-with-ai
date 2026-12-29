@@ -1,0 +1,100 @@
+@page "/invoices/{Id:int}"
+@rendermode Live
+@inherits AppPage
+@inject InvoiceService Invoices
+@inject PaymentService Payments
+
+<Page Of="this" Title="Invoice">
+    <Heading>Invoice <span id="invoice-no">@_i.InvoiceNo</span></Heading>
+    <ChildContent>
+        <table class="frm">
+            <tr><td class="lbl">Customer</td><td><span id="invoice-customer">@_i.CustName</span></td><td class="lbl">Rental</td><td><a id="invoice-rental" href="/rentals/@_i.RentalId">@_i.RentalNo</a></td></tr>
+            <tr><td class="lbl">Date</td><td><span id="invoice-date">@Fmt.Date(_i.Date)</span></td><td class="lbl">Status</td><td><span id="invoice-status">@_i.Status</span></td></tr>
+            <tr><td class="lbl">Due</td><td colspan="3"><DateBox Id="invoice-due" @bind-Value="_due" /> @if (User.IsManager) { <button id="invoice-due-save" @onclick="() => Act(ChangeDue)">Change</button> }</td></tr>
+        </table>
+        <Grid Id="invoice-lines" Items="_lines">
+            <Header><th>#</th><th>Description</th><th>Qty</th><th class="num">Amount</th></Header>
+            <Row Context="l"><tr><td>@l.Num</td><td>@l.Descr</td><td>@l.Qty</td><td class="num">@Fmt.Usd(l.Amount)</td></tr></Row>
+        </Grid>
+        <table id="invoice-totals" class="totals">
+            <tr><td>Rental</td><td class="num">@Fmt.Money(_i.Rental)</td></tr>
+            @if (_i.Discount > 0) { <tr><td>Discount @Fmt.Percent(_i.DiscountPct)%</td><td class="num">@Fmt.Money(-_i.Discount)</td></tr> }
+            @if (_i.Late > 0) { <tr><td>Late fees</td><td class="num">@Fmt.Money(_i.Late)</td></tr> }
+            @if (_i.Damage > 0) { <tr><td>Damage</td><td class="num">@Fmt.Money(_i.Damage)</td></tr> }
+            <tr><td>Tax</td><td class="num">@Fmt.Money(_i.Tax)</td></tr>
+            <tr><td><b>Total</b></td><td class="num"><b>@Fmt.Money(_i.Total)</b></td></tr>
+            <tr><td>Paid</td><td class="num">@Fmt.Money(_i.Paid)</td></tr>
+            <tr><td><b>Balance</b></td><td class="num"><b>@Fmt.Money(_i.Balance)</b></td></tr>
+        </table>
+        <a id="invoice-print" href="/invoices/@Id/print" target="_blank">Print</a>
+        @if (_i.IsOpen) { <text>| </text><a id="invoice-pay" href="/payments?customer=@_i.CustomerId">Enter payment</a> }
+        @if (_i.CanCredit(User)) { <text>| </text><a id="invoice-credit" href="/invoices/@Id/credit">Credit memo</a> }
+        @if (_i.CanVoid(User)) { <button id="invoice-void" data-confirm="Void this invoice?" @onclick="() => Act(Void)">Void</button> }
+        <h2>Payments</h2>
+        <Grid Id="invoice-payments" Items="_payments" Columns="@(User.IsManager ? 5 : 4)">
+            <Empty>None.</Empty>
+            <Header><th>Date</th><th>Amount</th><th>Method</th><th>Ref</th>@if (User.IsManager) { <th></th> }</Header>
+            <Row Context="p">
+                <tr>
+                    <td>@Fmt.Date(p.Date)</td><td>@Fmt.Usd(p.Amount)</td><td>@p.Method</td><td>@p.Ref</td>
+                    @if (User.IsManager) { <td><button class="link" @onclick="() => Act(() => Reverse(p.Id))">Reverse</button></td> }
+                </tr>
+            </Row>
+        </Grid>
+        <h2>Credits</h2>
+        <Grid Id="invoice-credits" Items="_credits" Columns="4">
+            <Empty>None.</Empty>
+            <Header><th>Credit</th><th>Date</th><th>Amount</th><th>Reason</th></Header>
+            <Row Context="c"><tr><td>@c.No</td><td>@Fmt.Date(c.Date)</td><td>@Fmt.Usd(c.Amount)</td><td>@c.Reason</td></tr></Row>
+        </Grid>
+    </ChildContent>
+</Page>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private Invoice _i = null!;
+    private string _due = "";
+    private List<InvoiceLine> _lines = [];
+    private List<PaymentRow> _payments = [];
+    private List<CreditRow> _credits = [];
+
+    protected override async Task Load()
+    {
+        if (await Invoices.Get(Id) is not { } i)
+        {
+            Go("/rentals");
+            return;
+        }
+        _i = i;
+        _due = Fmt.DateBox(i.Due);
+        _lines = await Invoices.Lines(Id);
+        _payments = await Invoices.Payments(Id);
+        _credits = await Invoices.Credits(Id);
+    }
+
+    private async Task ChangeDue()
+    {
+        await Invoices.ChangeDueDate(User, Id, _due);
+        Ok = "Due date changed.";
+        await Load();
+    }
+
+    private async Task Void()
+    {
+        try
+        {
+            await Invoices.Void(User, Id);
+            Ok = "Invoice voided. The rental can be invoiced again.";
+        }
+        finally
+        {
+            await Load(); // shows the payment that stopped it
+        }
+    }
+
+    private async Task Reverse(int paymentId)
+    {
+        await Payments.Reverse(User, paymentId);
+        await Load();
+    }
+}
